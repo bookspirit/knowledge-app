@@ -1,0 +1,25 @@
+{
+  "version": "1.4.0",
+  "integration_state_schema": 1,
+  "installed_integrations": [
+    "opencode",
+    "dsh",
+    "zed"
+  ],
+  "integration_settings": {
+    "opencode": {
+      "script": "ps",
+      "invoke_separator": "."
+    },
+    "dsh": {
+      "script": "ps",
+      "invoke_separator": "-"
+    },
+    "zed": {
+      "script": "ps",
+      "invoke_separator": "-"
+    }
+  },
+  "integration": "dsh",
+  "default_integration": "dsh"
+}
