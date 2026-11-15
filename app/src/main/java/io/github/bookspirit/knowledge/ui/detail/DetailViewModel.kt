@@ -1,0 +1,252 @@
+package io.github.bookspirit.knowledge.ui.detail
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import io.github.bookspirit.knowledge.KnowledgeApplication
+import io.github.bookspirit.knowledge.R
+import io.github.bookspirit.knowledge.data.SessionState
+import io.github.bookspirit.knowledge.qiita.ApiResult
+import io.github.bookspirit.knowledge.qiita.PagingList
+import io.github.bookspirit.knowledge.qiita.PagingUiState
+import io.github.bookspirit.knowledge.qiita.QiitaComment
+import io.github.bookspirit.knowledge.qiita.QiitaItem
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class DetailUiState(
+    val article: QiitaItem? = null,
+    val loading: Boolean = false,
+    val refreshing: Boolean = false,
+    val error: String = "",
+    val liked: Boolean = false,
+    val stocked: Boolean = false,
+    val likePending: Boolean = false,
+    val stockPending: Boolean = false,
+    val commentSending: Boolean = false,
+)
+
+class DetailViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val container = (application as KnowledgeApplication).container
+    private val repository = container.repository
+
+    private val _state = MutableStateFlow(DetailUiState())
+    val state: StateFlow<DetailUiState> = _state.asStateFlow()
+
+    private val comments = PagingList<QiitaComment>(viewModelScope)
+    val commentsState: StateFlow<PagingUiState<QiitaComment>> = comments.state
+
+    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    val messages: SharedFlow<String> = _messages.asSharedFlow()
+
+    private val _commentPosted = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val commentPosted: SharedFlow<Unit> = _commentPosted.asSharedFlow()
+
+    private var itemId: String = ""
+    private var started = false
+    private var statusJob: Job? = null
+
+    init {
+        viewModelScope.launch {
+            container.session.state.collect { session ->
+                when (session) {
+                    is SessionState.LoggedOut -> _state.update {
+                        it.copy(liked = false, stocked = false)
+                    }
+                    is SessionState.LoggedIn -> if (itemId.isNotBlank()) checkStatus()
+                }
+            }
+        }
+    }
+
+    fun load(id: String) {
+        if (id.isBlank()) {
+            _state.update {
+                it.copy(
+                    loading = false,
+                    refreshing = false,
+                    error = getApplication<Application>().getString(R.string.error_not_found),
+                )
+            }
+            return
+        }
+        if (started && id == itemId) return
+        itemId = id
+        started = true
+
+        val cached = repository.cachedItem(id)
+        _state.value = DetailUiState(
+            article = cached,
+            loading = cached == null,
+            refreshing = cached != null,
+        )
+        comments.clear()
+        comments.start { page -> repository.getComments(id, page) }
+        if (container.session.isLoggedIn) checkStatus()
+        loadArticle()
+    }
+
+    fun retry() {
+        if (itemId.isBlank()) return
+        val hasArticle = _state.value.article != null
+        _state.update {
+            it.copy(
+                loading = !hasArticle,
+                refreshing = hasArticle,
+                error = "",
+            )
+        }
+        loadArticle()
+        if (commentsState.value.items.isEmpty()) comments.retry()
+    }
+
+    fun toggleLike() {
+        val current = _state.value
+        val article = current.article ?: return
+        if (current.likePending || !container.session.isLoggedIn) return
+        val target = !current.liked
+        val delta = if (target) 1 else -1
+        _state.update {
+            it.copy(
+                liked = target,
+                likePending = true,
+                article = article.copy(likesCount = (article.likesCount + delta).coerceAtLeast(0)),
+            )
+        }
+        viewModelScope.launch {
+            val result = if (target) repository.like(itemId) else repository.unlike(itemId)
+            when (result) {
+                is ApiResult.Success -> _state.update { it.copy(likePending = false) }
+                is ApiResult.Failure -> {
+                    _state.update {
+                        it.copy(
+                            liked = !target,
+                            likePending = false,
+                            article = it.article?.copy(
+                                likesCount = (it.article.likesCount - delta).coerceAtLeast(0),
+                            ),
+                        )
+                    }
+                    _messages.emit(result.message)
+                }
+            }
+        }
+    }
+
+    fun toggleStock() {
+        val current = _state.value
+        val article = current.article ?: return
+        if (current.stockPending || !container.session.isLoggedIn) return
+        val target = !current.stocked
+        val delta = if (target) 1 else -1
+        _state.update {
+            it.copy(
+                stocked = target,
+                stockPending = true,
+                article = article.copy(stocksCount = (article.stocksCount + delta).coerceAtLeast(0)),
+            )
+        }
+        viewModelScope.launch {
+            val result = if (target) repository.stock(itemId) else repository.unstock(itemId)
+            when (result) {
+                is ApiResult.Success -> _state.update { it.copy(stockPending = false) }
+                is ApiResult.Failure -> {
+                    _state.update {
+                        it.copy(
+                            stocked = !target,
+                            stockPending = false,
+                            article = it.article?.copy(
+                                stocksCount = (it.article.stocksCount - delta).coerceAtLeast(0),
+                            ),
+                        )
+                    }
+                    _messages.emit(result.message)
+                }
+            }
+        }
+    }
+
+    fun postComment(text: String) {
+        val body = text.trim()
+        if (body.isEmpty() || _state.value.commentSending || !container.session.isLoggedIn) return
+        _state.update { it.copy(commentSending = true) }
+        viewModelScope.launch {
+            when (val result = repository.postComment(itemId, body)) {
+                is ApiResult.Success -> {
+                    _state.update { current ->
+                        current.copy(
+                            commentSending = false,
+                            article = current.article?.copy(
+                                commentsCount = current.article.commentsCount + 1,
+                            ),
+                        )
+                    }
+                    comments.prepend(result.data)
+                    _commentPosted.emit(Unit)
+                }
+                is ApiResult.Failure -> {
+                    _state.update { it.copy(commentSending = false) }
+                    _messages.emit(result.message)
+                }
+            }
+        }
+    }
+
+    fun loadMoreComments() = comments.loadMore()
+
+    fun retryComments() = comments.retry()
+
+    private fun loadArticle() {
+        viewModelScope.launch {
+            when (val result = repository.getItem(itemId)) {
+                is ApiResult.Success -> {
+                    repository.cacheItem(result.data)
+                    _state.update {
+                        it.copy(
+                            article = result.data,
+                            loading = false,
+                            refreshing = false,
+                            error = "",
+                        )
+                    }
+                    checkStatus()
+                }
+                is ApiResult.Failure -> {
+                    _state.update {
+                        it.copy(
+                            loading = false,
+                            refreshing = false,
+                            error = if (it.article == null) result.message else "",
+                        )
+                    }
+                    if (_state.value.article != null) {
+                        _messages.emit(result.message)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun checkStatus() {
+        if (itemId.isBlank() || !container.session.isLoggedIn) return
+        statusJob?.cancel()
+        statusJob = viewModelScope.launch {
+            val liked = repository.isLiked(itemId)
+            val stocked = repository.isStocked(itemId)
+            _state.update {
+                it.copy(
+                    liked = (liked as? ApiResult.Success)?.data ?: it.liked,
+                    stocked = (stocked as? ApiResult.Success)?.data ?: it.stocked,
+                )
+            }
+        }
+    }
+}

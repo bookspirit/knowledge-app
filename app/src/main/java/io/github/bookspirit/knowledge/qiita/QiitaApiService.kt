@@ -1,0 +1,121 @@
+package io.github.bookspirit.knowledge.qiita
+
+import retrofit2.Response
+import retrofit2.http.Body
+import retrofit2.http.DELETE
+import retrofit2.http.GET
+import retrofit2.http.Header
+import retrofit2.http.POST
+import retrofit2.http.PUT
+import retrofit2.http.Path
+import retrofit2.http.Query
+
+interface QiitaApiService {
+
+    @GET("api/v2/items")
+    suspend fun getItems(
+        @Query("page") page: Int,
+        @Query("per_page") perPage: Int,
+        @Query("query") query: String? = null,
+    ): Response<List<QiitaItem>>
+
+    @GET("api/v2/items/{item_id}")
+    suspend fun getItem(
+        @Path("item_id") itemId: String,
+    ): Response<QiitaItem>
+
+    @GET("api/v2/items/{item_id}/comments")
+    suspend fun getComments(
+        @Path("item_id") itemId: String,
+        @Query("page") page: Int,
+        @Query("per_page") perPage: Int,
+    ): Response<List<QiitaComment>>
+
+    @POST("api/v2/items/{item_id}/comments")
+    suspend fun postComment(
+        @Path("item_id") itemId: String,
+        @Body body: CommentRequest,
+    ): Response<QiitaComment>
+
+    @GET("api/v2/items/{item_id}/like")
+    suspend fun checkLike(
+        @Path("item_id") itemId: String,
+    ): Response<Unit>
+
+    @PUT("api/v2/items/{item_id}/like")
+    suspend fun like(
+        @Path("item_id") itemId: String,
+    ): Response<Unit>
+
+    @DELETE("api/v2/items/{item_id}/like")
+    suspend fun unlike(
+        @Path("item_id") itemId: String,
+    ): Response<Unit>
+
+    @GET("api/v2/items/{item_id}/stock")
+    suspend fun checkStock(
+        @Path("item_id") itemId: String,
+    ): Response<Unit>
+
+    @PUT("api/v2/items/{item_id}/stock")
+    suspend fun stock(
+        @Path("item_id") itemId: String,
+    ): Response<Unit>
+
+    @DELETE("api/v2/items/{item_id}/stock")
+    suspend fun unstock(
+        @Path("item_id") itemId: String,
+    ): Response<Unit>
+
+    @GET("api/v2/users/{user_id}")
+    suspend fun getUser(
+        @Path("user_id") userId: String,
+    ): Response<QiitaUser>
+
+    @GET("api/v2/users/{user_id}/items")
+    suspend fun getUserItems(
+        @Path("user_id") userId: String,
+        @Query("page") page: Int,
+        @Query("per_page") perPage: Int,
+    ): Response<List<QiitaItem>>
+
+    @GET("api/v2/users/{user_id}/stocks")
+    suspend fun getUserStocks(
+        @Path("user_id") userId: String,
+        @Query("page") page: Int,
+        @Query("per_page") perPage: Int,
+    ): Response<List<QiitaItem>>
+
+    @GET("api/v2/authenticated_user")
+    suspend fun getAuthenticatedUser(
+        @Header("Authorization") authorization: String? = null,
+    ): Response<QiitaUser>
+
+    @GET("api/v2/authenticated_user/items")
+    suspend fun getMyItems(
+        @Query("page") page: Int,
+        @Query("per_page") perPage: Int,
+    ): Response<List<QiitaItem>>
+
+    @GET("api/v2/tags")
+    suspend fun getTags(
+        @Query("page") page: Int = 1,
+        @Query("per_page") perPage: Int = 30,
+        @Query("sort") sort: String = "count",
+    ): Response<List<QiitaTagSummary>>
+
+    @GET("api/v2/users/{user_id}/following")
+    suspend fun checkFollowing(
+        @Path("user_id") userId: String,
+    ): Response<Unit>
+
+    @PUT("api/v2/users/{user_id}/following")
+    suspend fun follow(
+        @Path("user_id") userId: String,
+    ): Response<Unit>
+
+    @DELETE("api/v2/users/{user_id}/following")
+    suspend fun unfollow(
+        @Path("user_id") userId: String,
+    ): Response<Unit>
+}
