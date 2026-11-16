@@ -14,6 +14,8 @@ enum class KnowledgeDestination(
 ) {
     Home("home", R.string.nav_home, Icons.Filled.Home, bottomBarEnabled = true),
     My("my", R.string.nav_my, Icons.Filled.Person, bottomBarEnabled = true),
+    Settings("settings"),
+    MyArticles("myArticles?tab={tab}"),
     Search("search?query={query}"),
     Detail("detail?itemId={itemId}"),
     User("user?userId={userId}"),

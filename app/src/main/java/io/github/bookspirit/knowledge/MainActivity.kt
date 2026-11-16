@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -40,6 +41,9 @@ import io.github.bookspirit.knowledge.ui.KnowledgeDestination
 import io.github.bookspirit.knowledge.ui.detail.DetailScreen
 import io.github.bookspirit.knowledge.ui.home.HomeScreen
 import io.github.bookspirit.knowledge.ui.my.MyScreen
+import io.github.bookspirit.knowledge.ui.my.MyArticlesScreen
+import io.github.bookspirit.knowledge.ui.my.MyViewModel
+import io.github.bookspirit.knowledge.ui.my.SettingsScreen
 import io.github.bookspirit.knowledge.ui.search.SearchScreen
 import io.github.bookspirit.knowledge.ui.theme.KnowledgeTheme
 import io.github.bookspirit.knowledge.ui.user.UserScreen
@@ -95,6 +99,25 @@ fun KnowledgeApp(container: AppContainer) {
             }
             composable(KnowledgeDestination.My.route) {
                 MyScreen(navController)
+            }
+            composable(KnowledgeDestination.Settings.route) {
+                SettingsScreen(navController)
+            }
+            composable(
+                route = KnowledgeDestination.MyArticles.route,
+                arguments = listOf(navArgument("tab") {
+                    type = NavType.IntType
+                    defaultValue = 0
+                }),
+            ) { entry ->
+                val myEntry = androidx.compose.runtime.remember(entry) {
+                    navController.getBackStackEntry(KnowledgeDestination.My.route)
+                }
+                MyArticlesScreen(
+                    navController = navController,
+                    initialTab = entry.arguments?.getInt("tab") ?: 0,
+                    viewModel = viewModel<MyViewModel>(myEntry),
+                )
             }
             composable(
                 route = KnowledgeDestination.Search.route,

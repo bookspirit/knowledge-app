@@ -95,6 +95,9 @@
     <string name="user_no_stocks">还没有收藏文章</string>
 
     <string name="my_guest_title">欢迎使用 Knowledge</string>
+    <string name="my_guest_login">点击头像登录</string>
+    <string name="my_management">功能管理</string>
+    <string name="my_profile_stats">%1$d 篇文章 · %2$d 关注者</string>
     <string name="my_guest_message">登录后可点赞、收藏、评论和关注作者。未登录也可以浏览全部公开文章。</string>
     <string name="login">登录 Qiita</string>
     <string name="logout">退出登录</string>
