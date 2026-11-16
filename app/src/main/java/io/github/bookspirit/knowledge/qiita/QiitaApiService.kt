@@ -126,6 +126,33 @@ interface QiitaApiService {
         @Query("sort") sort: String = "count",
     ): Response<List<QiitaTagSummary>>
 
+    @GET("api/v2/tags/{tag_id}")
+    suspend fun getTag(@Path("tag_id") tagId: String): Response<QiitaTagSummary>
+
+    @GET("api/v2/tags/{tag_id}/items")
+    suspend fun getTagItems(
+        @Path("tag_id") tagId: String,
+        @Query("page") page: Int,
+        @Query("per_page") perPage: Int,
+    ): Response<List<QiitaItem>>
+
+    @GET("api/v2/users/{user_id}/following_tags")
+    suspend fun getFollowingTags(
+        @Path("user_id") userId: String,
+        @Query("page") page: Int,
+        @Query("per_page") perPage: Int,
+    ): Response<List<QiitaTagSummary>>
+
+    // Unlike user following checks, the official success response here is 200.
+    @GET("api/v2/tags/{tag_id}/following")
+    suspend fun checkFollowingTag(@Path("tag_id") tagId: String): Response<Unit>
+
+    @PUT("api/v2/tags/{tag_id}/following")
+    suspend fun followTag(@Path("tag_id") tagId: String): Response<Unit>
+
+    @DELETE("api/v2/tags/{tag_id}/following")
+    suspend fun unfollowTag(@Path("tag_id") tagId: String): Response<Unit>
+
     @GET("api/v2/users/{user_id}/following")
     suspend fun checkFollowing(
         @Path("user_id") userId: String,

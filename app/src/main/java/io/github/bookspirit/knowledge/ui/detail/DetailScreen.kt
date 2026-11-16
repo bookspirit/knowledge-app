@@ -203,7 +203,7 @@ fun DetailScreen(
                 .nestedScroll(chrome.connection),
             onRetry = viewModel::retry,
             onAuthorClick = { authorId -> navController.navigate("user?userId=${Uri.encode(authorId)}") },
-            onTagClick = { tag -> navController.navigate("search?query=${Uri.encode("tag:$tag")}") },
+            onTagClick = { tag -> navController.navigate("tag?tagId=${Uri.encode(tag)}") },
             onLike = {
                 if (isLoggedIn) viewModel.toggleLike() else loginPrompt = loginForLike
             },

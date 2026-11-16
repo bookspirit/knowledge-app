@@ -25,6 +25,8 @@ import io.github.bookspirit.knowledge.ui.my.MyArticlesScreen
 import io.github.bookspirit.knowledge.ui.my.MyViewModel
 import io.github.bookspirit.knowledge.ui.my.SettingsScreen
 import io.github.bookspirit.knowledge.ui.search.SearchScreen
+import io.github.bookspirit.knowledge.ui.tag.TagScreen
+import io.github.bookspirit.knowledge.ui.tag.FollowedTagsScreen
 import io.github.bookspirit.knowledge.ui.theme.KnowledgeTheme
 import io.github.bookspirit.knowledge.ui.user.UserScreen
 import io.github.bookspirit.knowledge.ui.user.ConnectionKind
@@ -64,6 +66,15 @@ fun KnowledgeApp() {
             }
             composable(KnowledgeDestination.Settings.route) {
                 SettingsScreen(navController)
+            }
+            composable(KnowledgeDestination.FollowedTags.route) {
+                FollowedTagsScreen(navController)
+            }
+            composable(
+                route = KnowledgeDestination.Tag.route,
+                arguments = listOf(navArgument("tagId") { type = NavType.StringType }),
+            ) { entry ->
+                TagScreen(navController, tagId = entry.arguments?.getString("tagId").orEmpty())
             }
             composable(
                 route = KnowledgeDestination.Connections.route,

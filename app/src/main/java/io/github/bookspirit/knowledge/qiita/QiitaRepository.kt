@@ -19,7 +19,7 @@ class QiitaRepository(
     private val moshi: Moshi,
     private val failureMapper: FailureMapper,
     private val io: CoroutineDispatcher = Dispatchers.IO,
-) {
+) : TagSource {
 
     private val errorAdapter = moshi.adapter(QiitaError::class.java)
 
@@ -108,6 +108,22 @@ class QiitaRepository(
     suspend fun getPopularTags(): ApiResult<List<QiitaTagSummary>> =
         request { service.getTags(page = 1, perPage = TAG_PER_PAGE, sort = "count") }
 
+    override suspend fun getTag(tagId: String): ApiResult<QiitaTagSummary> = request { service.getTag(tagId) }
+
+    override suspend fun getTagItems(tagId: String, page: Int): ApiResult<List<QiitaItem>> =
+        request { service.getTagItems(tagId, page, PER_PAGE) }
+
+    override suspend fun getFollowingTags(userId: String, page: Int): ApiResult<List<QiitaTagSummary>> =
+        request { service.getFollowingTags(userId, page, PER_PAGE) }
+
+    override suspend fun isFollowingTag(tagId: String): ApiResult<Boolean> = checkMembership(successCode = 200) {
+        service.checkFollowingTag(tagId)
+    }
+
+    override suspend fun followTag(tagId: String): ApiResult<Unit> = requestUnit { service.followTag(tagId) }
+
+    override suspend fun unfollowTag(tagId: String): ApiResult<Unit> = requestUnit { service.unfollowTag(tagId) }
+
     private suspend fun <T> request(block: suspend () -> Response<T>): ApiResult<T> =
         withContext(io) {
             try {
@@ -141,15 +157,11 @@ class QiitaRepository(
             }
         }
 
-    private suspend fun checkMembership(block: suspend () -> Response<Unit>): ApiResult<Boolean> =
+    private suspend fun checkMembership(successCode: Int = 204, block: suspend () -> Response<Unit>): ApiResult<Boolean> =
         withContext(io) {
             try {
                 val response = block()
-                when {
-                    response.code() == 204 -> ApiResult.Success(true)
-                    response.code() == 404 -> ApiResult.Success(false)
-                    else -> failure(response)
-                }
+                membershipStatus(response.code(), successCode)?.let { ApiResult.Success(it) } ?: failure(response)
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (throwable: Throwable) {

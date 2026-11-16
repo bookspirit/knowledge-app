@@ -6,6 +6,7 @@ import okhttp3.mockwebserver.MockWebServer
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
@@ -93,5 +94,51 @@ class QiitaApiServiceTest {
         val request = server.takeRequest()
         assertEquals("DELETE", request.method)
         assertEquals("/api/v2/comments/c1", request.path)
+    }
+
+    @Test
+    fun `tag paths encode reserved and Unicode characters without query injection`() = runBlocking {
+        for (tag in listOf("C++", "C#", "日本語", "a/b?x=1")) {
+            server.enqueue(MockResponse().setBody("""{"id":"tag"}"""))
+            assertTrue(service.getTag(tag).isSuccessful)
+            val request = server.takeRequest()
+            assertEquals(listOf("api", "v2", "tags", tag), request.requestUrl?.pathSegments)
+            assertNull(request.requestUrl?.query)
+        }
+    }
+
+    @Test
+    fun `tag items and followed tags carry pagination`() = runBlocking {
+        server.enqueue(MockResponse().setBody("[]"))
+        assertTrue(service.getTagItems("Kotlin", 2, 20).isSuccessful)
+        assertEquals("/api/v2/tags/Kotlin/items?page=2&per_page=20", server.takeRequest().path)
+        server.enqueue(MockResponse().setBody("[]"))
+        assertTrue(service.getFollowingTags("me", 3, 20).isSuccessful)
+        assertEquals("/api/v2/users/me/following_tags?page=3&per_page=20", server.takeRequest().path)
+    }
+
+    @Test
+    fun `tag membership accepts official 200 response and follow mutations use PUT DELETE`() = runBlocking {
+        server.enqueue(MockResponse().setBody("""{"id":"Kotlin"}"""))
+        assertTrue(service.checkFollowingTag("Kotlin").isSuccessful)
+        assertEquals("/api/v2/tags/Kotlin/following", server.takeRequest().path)
+        server.enqueue(MockResponse().setResponseCode(204))
+        assertTrue(service.followTag("Kotlin").isSuccessful)
+        val follow = server.takeRequest()
+        assertEquals("PUT", follow.method)
+        assertEquals("Bearer token-123", follow.getHeader("Authorization"))
+        server.enqueue(MockResponse().setResponseCode(204))
+        assertTrue(service.unfollowTag("Kotlin").isSuccessful)
+        assertEquals("DELETE", server.takeRequest().method)
+    }
+
+    @Test
+    fun `membership status distinguishes official tag success not-following and real errors`() {
+        assertEquals(true, membershipStatus(200, successCode = 200))
+        assertEquals(true, membershipStatus(204, successCode = 200))
+        assertEquals(false, membershipStatus(404, successCode = 200))
+        listOf(401, 403, 429, 500).forEach { assertNull(membershipStatus(it, successCode = 200)) }
+        assertEquals(true, membershipStatus(204))
+        assertNull(membershipStatus(200))
     }
 }

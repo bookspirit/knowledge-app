@@ -93,6 +93,7 @@ fun MyScreen(
             onAboutClick = { showAbout = true },
             onLogoutClick = { showLogoutConfirm = true },
             onBack = { navController.popBackStack() },
+            onFollowedTagsClick = { navController.navigate(KnowledgeDestination.FollowedTags.route) },
         )
         SnackbarHost(
             hostState = snackbar,
@@ -153,6 +154,7 @@ fun MyContent(
     onAboutClick: () -> Unit,
     onLogoutClick: () -> Unit,
     onBack: (() -> Unit)? = null,
+    onFollowedTagsClick: () -> Unit = {},
 ) {
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
         KnowledgeTopBar(title = stringResource(R.string.nav_my), onBack = onBack)
@@ -165,6 +167,7 @@ fun MyContent(
             onSettingsClick = onSettingsClick,
             onAboutClick = onAboutClick,
             onLogoutClick = onLogoutClick,
+            onFollowedTagsClick = onFollowedTagsClick,
             modifier = Modifier.weight(1f),
         )
     }
@@ -180,6 +183,7 @@ private fun MyManagementContent(
     onSettingsClick: () -> Unit,
     onAboutClick: () -> Unit,
     onLogoutClick: () -> Unit,
+    onFollowedTagsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
@@ -241,6 +245,8 @@ private fun MyManagementContent(
                     ManagementRow(Icons.AutoMirrored.Filled.List, stringResource(R.string.my_tab_posts), onPostsClick)
                     HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
                     ManagementRow(Icons.Filled.Star, stringResource(R.string.my_tab_stocks), onStocksClick)
+                    HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
+                    ManagementRow(Icons.Filled.Star, stringResource(R.string.my_followed_tags), onFollowedTagsClick)
                     HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
                 }
                 ManagementRow(Icons.Filled.Settings, stringResource(R.string.my_tab_settings), onSettingsClick)

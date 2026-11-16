@@ -99,7 +99,10 @@ fun HomeScreen(
         onRefresh = viewModel::refresh,
         onLoadMore = viewModel::loadMore,
         onRetry = viewModel::retry,
-        onTagClick = { tag -> openSearch("tag:$tag") },
+        onTagClick = { tag ->
+            dismissSearch()
+            navController.navigate("tag?tagId=${Uri.encode(tag)}")
+        },
         onRecentSearch = { query -> openSearch(query) },
         onClearHistory = { app.container.preferences.clearSearches() },
         onArticleClick = { item ->

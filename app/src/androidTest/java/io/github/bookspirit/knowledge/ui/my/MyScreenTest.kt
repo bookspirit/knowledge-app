@@ -37,6 +37,7 @@ class MyScreenTest {
         compose.onNodeWithText(text(R.string.settings_about)).performClick()
         compose.onNodeWithText(text(R.string.logout)).assertDoesNotExist()
         compose.onNodeWithText(text(R.string.my_tab_posts)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.my_followed_tags)).assertDoesNotExist()
         compose.onNodeWithText(text(R.string.settings_theme)).assertDoesNotExist()
         compose.onNodeWithText(text(R.string.settings_text_size)).assertDoesNotExist()
         compose.runOnIdle {
@@ -51,21 +52,24 @@ class MyScreenTest {
         var profileClicked = false
         var postsClicked = false
         var stocksClicked = false
+        var tagsClicked = false
         var logoutClicked = false
         compose.setContent {
             KnowledgeTheme {
-                MyContent(PreviewData.user, {}, { profileClicked = true }, { postsClicked = true }, { stocksClicked = true }, {}, {}, { logoutClicked = true })
+                MyContent(PreviewData.user, {}, { profileClicked = true }, { postsClicked = true }, { stocksClicked = true }, {}, {}, { logoutClicked = true }, onFollowedTagsClick = { tagsClicked = true })
             }
         }
         compose.onNodeWithText("@${PreviewData.user.id}").performClick()
         compose.onNodeWithText(text(R.string.my_tab_posts)).performClick()
         compose.onNodeWithText(text(R.string.my_tab_stocks)).performClick()
+        compose.onNodeWithText(text(R.string.my_followed_tags)).performClick()
         compose.onNodeWithText(text(R.string.logout)).performClick()
         compose.onNodeWithText(text(R.string.my_guest_login)).assertDoesNotExist()
         compose.runOnIdle {
             assertTrue(profileClicked)
             assertTrue(postsClicked)
             assertTrue(stocksClicked)
+            assertTrue(tagsClicked)
             assertTrue(logoutClicked)
         }
     }
