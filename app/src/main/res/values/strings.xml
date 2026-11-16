@@ -144,6 +144,14 @@
     <string name="login_to_follow_tag">登录后可关注标签</string>
     <string name="tags_empty">还没有关注标签</string>
     <string name="tags_empty_message">从首页热门标签或文章标签进入详情，关注感兴趣的主题</string>
+    <string name="reading_history">阅读历史</string>
+    <string name="history_empty">暂无阅读历史</string>
+    <string name="history_empty_message">打开公开文章后，会在这里保留最近阅读记录</string>
+    <string name="history_untitled">无标题文章</string>
+    <string name="history_remove_article">移除阅读记录：%1$s</string>
+    <string name="history_clear">清空历史</string>
+    <string name="history_clear_action">确认清空</string>
+    <string name="history_clear_confirm">清空本设备保存的阅读记录？不会删除 Qiita 上的文章。</string>
     <string name="my_profile_stats">%1$d 篇文章 · %2$d 关注者</string>
     <string name="my_guest_message">登录后可点赞、收藏、评论和关注作者。未登录也可以浏览全部公开文章。</string>
     <string name="login">登录 Qiita</string>

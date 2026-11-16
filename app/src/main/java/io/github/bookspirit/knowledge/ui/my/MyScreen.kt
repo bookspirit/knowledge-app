@@ -94,6 +94,7 @@ fun MyScreen(
             onLogoutClick = { showLogoutConfirm = true },
             onBack = { navController.popBackStack() },
             onFollowedTagsClick = { navController.navigate(KnowledgeDestination.FollowedTags.route) },
+            onReadingHistoryClick = { navController.navigate(KnowledgeDestination.ReadingHistory.route) },
         )
         SnackbarHost(
             hostState = snackbar,
@@ -155,6 +156,7 @@ fun MyContent(
     onLogoutClick: () -> Unit,
     onBack: (() -> Unit)? = null,
     onFollowedTagsClick: () -> Unit = {},
+    onReadingHistoryClick: () -> Unit = {},
 ) {
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
         KnowledgeTopBar(title = stringResource(R.string.nav_my), onBack = onBack)
@@ -168,6 +170,7 @@ fun MyContent(
             onAboutClick = onAboutClick,
             onLogoutClick = onLogoutClick,
             onFollowedTagsClick = onFollowedTagsClick,
+            onReadingHistoryClick = onReadingHistoryClick,
             modifier = Modifier.weight(1f),
         )
     }
@@ -184,6 +187,7 @@ private fun MyManagementContent(
     onAboutClick: () -> Unit,
     onLogoutClick: () -> Unit,
     onFollowedTagsClick: () -> Unit,
+    onReadingHistoryClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
@@ -249,6 +253,8 @@ private fun MyManagementContent(
                     ManagementRow(Icons.Filled.Star, stringResource(R.string.my_followed_tags), onFollowedTagsClick)
                     HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
                 }
+                ManagementRow(Icons.AutoMirrored.Filled.List, stringResource(R.string.reading_history), onReadingHistoryClick)
+                HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
                 ManagementRow(Icons.Filled.Settings, stringResource(R.string.my_tab_settings), onSettingsClick)
                 HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
                 ManagementRow(Icons.Filled.Info, stringResource(R.string.settings_about), onAboutClick)

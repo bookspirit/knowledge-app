@@ -8,6 +8,7 @@ import coil3.request.crossfade
 import io.github.bookspirit.knowledge.data.AppPreferences
 import io.github.bookspirit.knowledge.data.AuthStore
 import io.github.bookspirit.knowledge.data.SessionManager
+import io.github.bookspirit.knowledge.data.ReadingHistoryStore
 import io.github.bookspirit.knowledge.qiita.ApiResult
 import io.github.bookspirit.knowledge.qiita.QiitaApiClient
 import io.github.bookspirit.knowledge.qiita.QiitaRepository
@@ -29,6 +30,7 @@ class AppContainer(context: Context) {
     val session = SessionManager(AuthStore(appContext))
 
     private val moshi = QiitaApiClient.createMoshi()
+    val readingHistory = ReadingHistoryStore(appContext, moshi)
     private val okHttp = QiitaApiClient.createClient { session.currentToken() }
     private val service = QiitaApiClient.createService(okHttp, moshi)
     val repository = QiitaRepository(

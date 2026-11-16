@@ -1,7 +1,9 @@
 package io.github.bookspirit.knowledge.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -19,7 +21,7 @@ class AppNavigationTest {
     @Test
     fun avatarNavigatesThroughMyAndSettingsAndReturnsHomeWithoutBottomTabs() {
         compose.setContent { KnowledgeTheme { KnowledgeApp() } }
-        compose.onNodeWithContentDescription(text(R.string.nav_home)).assertDoesNotExist()
+        compose.onAllNodesWithContentDescription(text(R.string.nav_home)).assertCountEquals(0)
         compose.onNodeWithTag("my_entry").performClick()
         compose.onNodeWithText(text(R.string.my_management)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.my_tab_settings)).performClick()
@@ -29,6 +31,16 @@ class AppNavigationTest {
         compose.onNodeWithContentDescription(text(R.string.back)).performClick()
         compose.onNodeWithTag("my_entry").assertIsDisplayed()
         compose.onNodeWithText(text(R.string.feed_latest)).assertIsDisplayed()
-        compose.onNodeWithContentDescription(text(R.string.nav_home)).assertDoesNotExist()
+        compose.onAllNodesWithContentDescription(text(R.string.nav_home)).assertCountEquals(0)
+    }
+
+    @Test
+    fun readingHistoryIsAvailableForGuestsAndReturnsToMy() {
+        compose.setContent { KnowledgeTheme { KnowledgeApp() } }
+        compose.onNodeWithTag("my_entry").performClick()
+        compose.onNodeWithText(text(R.string.reading_history)).performClick()
+        compose.onNodeWithText(text(R.string.history_empty)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(text(R.string.back)).performClick()
+        compose.onNodeWithText(text(R.string.my_management)).assertIsDisplayed()
     }
 }

@@ -240,6 +240,7 @@ class DetailViewModel(application: Application) : AndroidViewModel(application) 
             when (val result = repository.getItem(itemId)) {
                 is ApiResult.Success -> {
                     repository.cacheItem(result.data)
+                    container.readingHistory.record(result.data, System.currentTimeMillis())
                     _state.update {
                         it.copy(
                             article = result.data,

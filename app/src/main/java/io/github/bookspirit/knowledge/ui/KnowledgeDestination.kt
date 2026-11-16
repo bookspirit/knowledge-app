@@ -6,6 +6,7 @@ enum class KnowledgeDestination(val route: String) {
     Settings("settings"),
     Tag("tag?tagId={tagId}"),
     FollowedTags("followedTags"),
+    ReadingHistory("readingHistory"),
     MyArticles("myArticles?tab={tab}"),
     Connections("connections?userId={userId}&kind={kind}"),
     Search("search?query={query}"),

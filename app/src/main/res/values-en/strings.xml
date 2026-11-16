@@ -144,6 +144,14 @@
     <string name="login_to_follow_tag">Sign in to follow tags</string>
     <string name="tags_empty">No followed tags yet</string>
     <string name="tags_empty_message">Open a tag from Home or an article to follow topics you like</string>
+    <string name="reading_history">Reading history</string>
+    <string name="history_empty">No reading history</string>
+    <string name="history_empty_message">Recently opened public articles will appear here</string>
+    <string name="history_untitled">Untitled article</string>
+    <string name="history_remove_article">Remove history for %1$s</string>
+    <string name="history_clear">Clear history</string>
+    <string name="history_clear_action">Clear records</string>
+    <string name="history_clear_confirm">Clear reading records stored on this device? This will not delete articles from Qiita.</string>
     <string name="my_profile_stats">%1$d posts · %2$d followers</string>
     <string name="my_guest_message">Sign in to like, stock, comment, and follow authors. You can browse all public articles without signing in.</string>
     <string name="login">Sign in to Qiita</string>
