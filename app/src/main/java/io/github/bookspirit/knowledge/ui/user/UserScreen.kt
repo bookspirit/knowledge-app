@@ -120,6 +120,8 @@ fun UserScreen(
                 navController.navigate("detail?itemId=${Uri.encode(item.id)}")
             },
             onOpenUrl = openUrl,
+            onFollowersClick = { navController.navigate("connections?userId=${Uri.encode(userId)}&kind=followers") },
+            onFolloweesClick = { navController.navigate("connections?userId=${Uri.encode(userId)}&kind=followees") },
         )
     }
 
@@ -151,6 +153,8 @@ fun UserContent(
     onArticleClick: (QiitaItem) -> Unit,
     onOpenUrl: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onFollowersClick: () -> Unit = {},
+    onFolloweesClick: () -> Unit = {},
 ) {
     when {
         profile.user == null && profile.loading -> {
@@ -180,6 +184,8 @@ fun UserContent(
                     isSelf = profile.isSelf,
                     onFollow = onFollow,
                     onOpenUrl = onOpenUrl,
+                    onFollowersClick = onFollowersClick,
+                    onFolloweesClick = onFolloweesClick,
                 )
                 TabRow(selectedTabIndex = selectedTab) {
                     Tab(
@@ -231,6 +237,8 @@ private fun ProfileHeader(
     isSelf: Boolean,
     onFollow: () -> Unit,
     onOpenUrl: (String) -> Unit,
+    onFollowersClick: () -> Unit,
+    onFolloweesClick: () -> Unit,
 ) {
     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -293,8 +301,8 @@ private fun ProfileHeader(
             horizontalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             Stat(value = user.itemsCount, label = stringResource(R.string.stat_posts))
-            Stat(value = user.followersCount, label = stringResource(R.string.stat_followers))
-            Stat(value = user.followeesCount, label = stringResource(R.string.stat_followees))
+            Stat(value = user.followersCount, label = stringResource(R.string.stat_followers), onClick = onFollowersClick)
+            Stat(value = user.followeesCount, label = stringResource(R.string.stat_followees), onClick = onFolloweesClick)
         }
 
         val website = user.websiteUrl
@@ -323,8 +331,11 @@ private fun ProfileHeader(
 }
 
 @Composable
-private fun Stat(value: Int, label: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+private fun Stat(value: Int, label: String, onClick: (() -> Unit)? = null) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = if (onClick != null) Modifier.clickable(onClick = onClick).padding(8.dp) else Modifier.padding(8.dp),
+    ) {
         Text(
             text = value.toString(),
             style = MaterialTheme.typography.titleMedium,

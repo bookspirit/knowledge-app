@@ -36,10 +36,10 @@ class UserViewModel(application: Application) : AndroidViewModel(application) {
     private val _profile = MutableStateFlow(UserProfileState())
     val profile: StateFlow<UserProfileState> = _profile.asStateFlow()
 
-    private val posts = PagingList<QiitaItem>(viewModelScope)
+    private val posts = PagingList<QiitaItem>(viewModelScope, itemKey = { it.id.takeIf(String::isNotBlank) })
     val postsState: StateFlow<PagingUiState<QiitaItem>> = posts.state
 
-    private val stocks = PagingList<QiitaItem>(viewModelScope)
+    private val stocks = PagingList<QiitaItem>(viewModelScope, itemKey = { it.id.takeIf(String::isNotBlank) })
     val stocksState: StateFlow<PagingUiState<QiitaItem>> = stocks.state
 
     private val _selectedTab = MutableStateFlow(0)

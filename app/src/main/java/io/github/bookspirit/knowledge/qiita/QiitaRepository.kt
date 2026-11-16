@@ -46,8 +46,14 @@ class QiitaRepository(
 
     suspend fun getItem(itemId: String): ApiResult<QiitaItem> = request { service.getItem(itemId) }
 
-    suspend fun getComments(itemId: String, page: Int): ApiResult<List<QiitaComment>> =
-        request { service.getComments(itemId, page, PER_PAGE) }
+    suspend fun getComments(itemId: String): ApiResult<List<QiitaComment>> =
+        request { service.getComments(itemId) }
+
+    suspend fun updateComment(commentId: String, body: String): ApiResult<QiitaComment> =
+        request { service.updateComment(commentId, CommentRequest(body)) }
+
+    suspend fun deleteComment(commentId: String): ApiResult<Unit> =
+        requestUnit { service.deleteComment(commentId) }
 
     suspend fun postComment(itemId: String, body: String): ApiResult<QiitaComment> =
         request { service.postComment(itemId, CommentRequest(body)) }
@@ -77,6 +83,12 @@ class QiitaRepository(
     suspend fun unfollow(userId: String): ApiResult<Unit> = requestUnit { service.unfollow(userId) }
 
     suspend fun getUser(userId: String): ApiResult<QiitaUser> = request { service.getUser(userId) }
+
+    suspend fun getFollowers(userId: String, page: Int): ApiResult<List<QiitaUser>> =
+        request { service.getFollowers(userId, page, PER_PAGE) }
+
+    suspend fun getFollowees(userId: String, page: Int): ApiResult<List<QiitaUser>> =
+        request { service.getFollowees(userId, page, PER_PAGE) }
 
     suspend fun getUserItems(userId: String, page: Int): ApiResult<List<QiitaItem>> =
         request { service.getUserItems(userId, page, PER_PAGE) }

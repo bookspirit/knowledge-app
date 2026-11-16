@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 class SearchViewModel(application: Application) : AndroidViewModel(application) {
 
     private val container = (application as KnowledgeApplication).container
-    private val paging = PagingList<QiitaItem>(viewModelScope)
+    private val paging = PagingList<QiitaItem>(viewModelScope, itemKey = { it.id.takeIf(String::isNotBlank) })
 
     val state: StateFlow<PagingUiState<QiitaItem>> = paging.state
 

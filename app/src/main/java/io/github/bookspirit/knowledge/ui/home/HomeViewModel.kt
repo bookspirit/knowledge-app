@@ -17,13 +17,15 @@ import kotlinx.coroutines.launch
 
 enum class FeedMode(val query: String?) {
     Latest(null),
-    Popular("stocks:>20"),
+    Popular("stocks:>20");
+
+    fun toggled(): FeedMode = if (this == Latest) Popular else Latest
 }
 
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val container = (application as KnowledgeApplication).container
-    private val paging = PagingList<QiitaItem>(viewModelScope)
+    private val paging = PagingList<QiitaItem>(viewModelScope, itemKey = { it.id.takeIf(String::isNotBlank) })
 
     val feed: StateFlow<PagingUiState<QiitaItem>> = paging.state
 

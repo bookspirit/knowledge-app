@@ -17,6 +17,7 @@
     <string name="refresh">刷新</string>
     <string name="feed_latest">最新</string>
     <string name="feed_popular">热门</string>
+    <string name="feed_toggle_description">当前%1$s，点击切换为%2$s</string>
     <string name="tags_title">热门标签</string>
     <string name="search_history">最近搜索</string>
 
@@ -93,6 +94,17 @@
     <string name="user_tab_stocks">收藏</string>
     <string name="user_no_items">还没有发布文章</string>
     <string name="user_no_stocks">还没有收藏文章</string>
+    <string name="connections_title">关注关系</string>
+    <string name="connections_user_title">@%1$s · %2$s</string>
+    <string name="connections_no_followers">还没有关注者</string>
+    <string name="connections_no_followees">还没有关注其他用户</string>
+    <string name="connections_empty_message">关注关系会显示在这里</string>
+    <string name="comment_edit">编辑评论</string>
+    <string name="comment_delete">删除评论</string>
+    <string name="comment_markdown">评论内容（Markdown）</string>
+    <string name="comment_delete_confirm">确定删除这条评论吗？此操作无法撤销。</string>
+    <string name="save">保存</string>
+    <string name="delete">删除</string>
 
     <string name="my_guest_title">欢迎使用 Knowledge</string>
     <string name="my_guest_login">点击头像登录</string>

@@ -2,18 +2,17 @@ package io.github.bookspirit.knowledge.ui.home
 
 import android.net.Uri
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,9 +25,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -36,14 +39,19 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import io.github.bookspirit.knowledge.KnowledgeApplication
 import io.github.bookspirit.knowledge.R
+import io.github.bookspirit.knowledge.data.SessionState
 import io.github.bookspirit.knowledge.qiita.PagingUiState
 import io.github.bookspirit.knowledge.qiita.QiitaItem
 import io.github.bookspirit.knowledge.qiita.QiitaTagSummary
+import io.github.bookspirit.knowledge.qiita.QiitaUser
 import io.github.bookspirit.knowledge.ui.common.ArticleList
 import io.github.bookspirit.knowledge.ui.common.CompactSearchBar
 import io.github.bookspirit.knowledge.ui.common.PreviewData
 import io.github.bookspirit.knowledge.ui.common.PullRefreshBox
 import io.github.bookspirit.knowledge.ui.common.SearchFocusPanel
+import io.github.bookspirit.knowledge.ui.common.ScrollAwareHeader
+import io.github.bookspirit.knowledge.ui.common.UserAvatar
+import io.github.bookspirit.knowledge.ui.common.rememberScrollChrome
 import io.github.bookspirit.knowledge.ui.theme.KnowledgeTheme
 
 @Composable
@@ -56,6 +64,7 @@ fun HomeScreen(
     val tags by viewModel.tags.collectAsStateWithLifecycle()
     val app = LocalContext.current.applicationContext as KnowledgeApplication
     val recentSearches by app.container.preferences.recentSearches.collectAsStateWithLifecycle()
+    val session by app.container.session.state.collectAsStateWithLifecycle()
     val focusManager = LocalFocusManager.current
 
     var searchText by rememberSaveable { mutableStateOf("") }
@@ -96,6 +105,11 @@ fun HomeScreen(
         onArticleClick = { item ->
             navController.navigate("detail?itemId=${Uri.encode(item.id)}")
         },
+        user = (session as? SessionState.LoggedIn)?.user,
+        onMyClick = {
+            dismissSearch()
+            navController.navigate("my") { launchSingleTop = true }
+        },
     )
 }
 
@@ -119,23 +133,33 @@ fun HomeContent(
     onRecentSearch: (String) -> Unit,
     onClearHistory: () -> Unit,
     onArticleClick: (QiitaItem) -> Unit,
+    user: QiitaUser? = null,
+    onMyClick: () -> Unit = {},
 ) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        HomeHeader(
-            mode = mode,
-            searchText = searchText,
-            searchFocused = searchFocused,
-            onSearchTextChange = onSearchTextChange,
-            onSearchFocusChange = onSearchFocusChange,
-            onSearch = onSearch,
-            onCancelSearch = onCancelSearch,
-            onModeChange = onModeChange,
-        )
+    val chrome = rememberScrollChrome(
+        pinned = searchFocused || feed.initialLoading || feed.refreshing || feed.items.isEmpty(),
+    )
+    Column(modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        ScrollAwareHeader(visible = chrome.visible, modifier = Modifier.testTag("home_header")) {
+            HomeHeader(
+                mode = mode,
+                searchText = searchText,
+                searchFocused = searchFocused,
+                onSearchTextChange = onSearchTextChange,
+                onSearchFocusChange = onSearchFocusChange,
+                onSearch = onSearch,
+                onCancelSearch = onCancelSearch,
+                onModeChange = onModeChange,
+                user = user,
+                onMyClick = onMyClick,
+            )
+        }
 
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f),
+                .weight(1f)
+                .nestedScroll(chrome.connection),
         ) {
             PullRefreshBox(
                 refreshing = feed.refreshing,
@@ -176,17 +200,25 @@ private fun HomeHeader(
     onSearch: () -> Unit,
     onCancelSearch: () -> Unit,
     onModeChange: (FeedMode) -> Unit,
+    user: QiitaUser?,
+    onMyClick: () -> Unit,
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .statusBarsPadding()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 8.dp),
     ) {
         Row(
-            modifier = Modifier.padding(top = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val myDescription = stringResource(R.string.nav_my)
+            IconButton(
+                onClick = onMyClick,
+                modifier = Modifier.testTag("my_entry").semantics(mergeDescendants = true) { contentDescription = myDescription },
+            ) {
+                UserAvatar(user = user, size = 32.dp)
+            }
             CompactSearchBar(
                 value = searchText,
                 onValueChange = onSearchTextChange,
@@ -202,26 +234,16 @@ private fun HomeHeader(
                 ) {
                     Text(stringResource(R.string.cancel))
                 }
+            } else {
+                val modeLabel = stringResource(if (mode == FeedMode.Latest) R.string.feed_latest else R.string.feed_popular)
+                val nextLabel = stringResource(if (mode == FeedMode.Latest) R.string.feed_popular else R.string.feed_latest)
+                val switchDescription = stringResource(R.string.feed_toggle_description, modeLabel, nextLabel)
+                TextButton(
+                    onClick = { onModeChange(mode.toggled()) },
+                    modifier = Modifier.height(48.dp).semantics { contentDescription = switchDescription },
+                    contentPadding = PaddingValues(horizontal = 10.dp),
+                ) { Text(modeLabel, maxLines = 1) }
             }
-        }
-
-        if (!searchFocused) {
-            Row(
-                modifier = Modifier.padding(top = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                FilterChip(
-                    selected = mode == FeedMode.Latest,
-                    onClick = { onModeChange(FeedMode.Latest) },
-                    label = { Text(stringResource(R.string.feed_latest)) },
-                )
-                FilterChip(
-                    selected = mode == FeedMode.Popular,
-                    onClick = { onModeChange(FeedMode.Popular) },
-                    label = { Text(stringResource(R.string.feed_popular)) },
-                )
-            }
-            Spacer(Modifier.height(6.dp))
         }
 
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))

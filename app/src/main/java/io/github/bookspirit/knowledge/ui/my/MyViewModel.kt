@@ -33,10 +33,10 @@ class MyViewModel(application: Application) : AndroidViewModel(application) {
 
     val sessionState: StateFlow<SessionState> = container.session.state
 
-    private val myPosts = PagingList<QiitaItem>(viewModelScope)
+    private val myPosts = PagingList<QiitaItem>(viewModelScope, itemKey = { it.id.takeIf(String::isNotBlank) })
     val myPostsState: StateFlow<PagingUiState<QiitaItem>> = myPosts.state
 
-    private val myStocks = PagingList<QiitaItem>(viewModelScope)
+    private val myStocks = PagingList<QiitaItem>(viewModelScope, itemKey = { it.id.takeIf(String::isNotBlank) })
     val myStocksState: StateFlow<PagingUiState<QiitaItem>> = myStocks.state
 
     private val _selectedTab = MutableStateFlow(0)

@@ -2,8 +2,9 @@ package io.github.bookspirit.knowledge.ui.my
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.junit4.v2.createComposeRule
+import io.github.bookspirit.knowledge.ui.createDeviceComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.bookspirit.knowledge.R
@@ -17,7 +18,7 @@ import org.junit.Test
 
 class MyScreenTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createDeviceComposeRule()
 
     private fun text(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
@@ -89,5 +90,17 @@ class MyScreenTest {
             assertEquals(ThemeMode.Dark, theme)
             assertEquals(1.15f, scale)
         }
+    }
+
+    @Test
+    fun myPageProvidesBackNavigationWithoutBottomTabs() {
+        var wentBack = false
+        compose.setContent {
+            KnowledgeTheme {
+                MyContent(null, {}, {}, {}, {}, {}, {}, {}, onBack = { wentBack = true })
+            }
+        }
+        compose.onNodeWithContentDescription(text(R.string.back)).performClick()
+        compose.runOnIdle { assertTrue(wentBack) }
     }
 }

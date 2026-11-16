@@ -22,6 +22,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Allow side-by-side UI verification without replacing a user's installed app.
+            applicationIdSuffix = providers.gradleProperty("knowledge.applicationIdSuffix").orNull
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(

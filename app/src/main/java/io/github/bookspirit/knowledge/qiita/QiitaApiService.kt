@@ -6,6 +6,7 @@ import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.POST
+import retrofit2.http.PATCH
 import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -27,9 +28,16 @@ interface QiitaApiService {
     @GET("api/v2/items/{item_id}/comments")
     suspend fun getComments(
         @Path("item_id") itemId: String,
-        @Query("page") page: Int,
-        @Query("per_page") perPage: Int,
     ): Response<List<QiitaComment>>
+
+    @PATCH("api/v2/comments/{comment_id}")
+    suspend fun updateComment(
+        @Path("comment_id") commentId: String,
+        @Body body: CommentRequest,
+    ): Response<QiitaComment>
+
+    @DELETE("api/v2/comments/{comment_id}")
+    suspend fun deleteComment(@Path("comment_id") commentId: String): Response<Unit>
 
     @POST("api/v2/items/{item_id}/comments")
     suspend fun postComment(
@@ -71,6 +79,20 @@ interface QiitaApiService {
     suspend fun getUser(
         @Path("user_id") userId: String,
     ): Response<QiitaUser>
+
+    @GET("api/v2/users/{user_id}/followers")
+    suspend fun getFollowers(
+        @Path("user_id") userId: String,
+        @Query("page") page: Int,
+        @Query("per_page") perPage: Int,
+    ): Response<List<QiitaUser>>
+
+    @GET("api/v2/users/{user_id}/followees")
+    suspend fun getFollowees(
+        @Path("user_id") userId: String,
+        @Query("page") page: Int,
+        @Query("per_page") perPage: Int,
+    ): Response<List<QiitaUser>>
 
     @GET("api/v2/users/{user_id}/items")
     suspend fun getUserItems(

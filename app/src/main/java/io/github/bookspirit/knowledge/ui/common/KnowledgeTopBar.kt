@@ -27,6 +27,7 @@ fun KnowledgeTopBar(
     title: String? = null,
     onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    includeStatusBarPadding: Boolean = true,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     Surface(
@@ -37,7 +38,7 @@ fun KnowledgeTopBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .statusBarsPadding()
+                .then(if (includeStatusBarPadding) Modifier.statusBarsPadding() else Modifier)
                 .height(56.dp)
                 .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,

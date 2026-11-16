@@ -32,6 +32,8 @@ data class PagingUiState<T>(
 class PagingList<T>(
     private val scope: CoroutineScope,
     private val perPage: Int = 20,
+    private val maxPages: Int = 100,
+    private val itemKey: ((T) -> String?)? = null,
 ) {
     private val _state = MutableStateFlow(PagingUiState<T>())
     val state: StateFlow<PagingUiState<T>> = _state.asStateFlow()
@@ -39,17 +41,19 @@ class PagingList<T>(
     private var loader: (suspend (Int) -> ApiResult<List<T>>)? = null
     private var nextPage = 1
     private var activeJob: Job? = null
+    private var refreshFailed = false
 
     fun start(loader: suspend (Int) -> ApiResult<List<T>>) {
         this.loader = loader
         nextPage = 1
+        refreshFailed = false
         activeJob?.cancel()
         _state.value = PagingUiState(initialLoading = true)
         activeJob = scope.launch { load(1, replace = true) }
     }
 
     fun loadMore() {
-        val loader = loader ?: return
+        if (loader == null || refreshFailed) return
         val current = _state.value
         if (current.initialLoading || current.loadingMore || current.refreshing || !current.hasMore) return
         if (activeJob?.isActive == true) return
@@ -65,13 +69,15 @@ class PagingList<T>(
             when (val result = loader(1)) {
                 is ApiResult.Success -> {
                     nextPage = 2
+                    refreshFailed = false
                     _state.value = PagingUiState(
-                        items = result.data,
-                        hasMore = result.data.size == perPage,
+                        items = mergeItems(emptyList(), result.data),
+                        hasMore = result.data.size == perPage && maxPages > 1,
                     )
                 }
-                is ApiResult.Failure -> _state.update {
-                    it.copy(refreshing = false, error = result.message)
+                is ApiResult.Failure -> {
+                    refreshFailed = true
+                    _state.update { it.copy(refreshing = false, error = result.message) }
                 }
             }
         }
@@ -79,7 +85,9 @@ class PagingList<T>(
 
     fun retry() {
         val loader = loader ?: return
-        if (_state.value.items.isEmpty()) {
+        if (refreshFailed) {
+            refresh()
+        } else if (_state.value.items.isEmpty()) {
             start(loader)
         } else {
             loadMore()
@@ -90,11 +98,43 @@ class PagingList<T>(
         activeJob?.cancel()
         loader = null
         nextPage = 1
+        refreshFailed = false
         _state.value = PagingUiState()
     }
 
     fun prepend(item: T) {
-        _state.update { it.copy(items = listOf(item) + it.items) }
+        val key = itemKey?.invoke(item)
+        _state.update { current ->
+            val remaining = if (key == null) current.items else current.items.filterNot { itemKey.invoke(it) == key }
+            current.copy(items = listOf(item) + remaining)
+        }
+    }
+
+    fun updateItems(predicate: (T) -> Boolean, transform: (T) -> T) {
+        _state.update { current ->
+            current.copy(items = current.items.map { if (predicate(it)) transform(it) else it })
+        }
+    }
+
+    fun removeItems(predicate: (T) -> Boolean) {
+        _state.update { it.copy(items = it.items.filterNot(predicate)) }
+    }
+
+    private fun mergeItems(existing: List<T>, incoming: List<T>): List<T> {
+        val keyOf = itemKey ?: return existing + incoming
+        val result = mutableListOf<T>()
+        val positions = mutableMapOf<String, Int>()
+        (existing + incoming).forEach { item ->
+            val key = keyOf(item)
+            val position = key?.let(positions::get)
+            if (position != null) {
+                result[position] = item
+            } else {
+                if (key != null) positions[key] = result.size
+                result.add(item)
+            }
+        }
+        return result
     }
 
     private suspend fun load(page: Int, replace: Boolean) {
@@ -106,10 +146,10 @@ class PagingList<T>(
             is ApiResult.Success -> {
                 _state.update { current ->
                     current.copy(
-                        items = if (replace) result.data else current.items + result.data,
+                        items = mergeItems(if (replace) emptyList() else current.items, result.data),
                         initialLoading = false,
                         loadingMore = false,
-                        hasMore = result.data.size == perPage,
+                        hasMore = result.data.size == perPage && page < maxPages,
                         error = "",
                     )
                 }

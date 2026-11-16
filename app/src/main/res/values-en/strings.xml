@@ -17,6 +17,7 @@
     <string name="refresh">Refresh</string>
     <string name="feed_latest">Latest</string>
     <string name="feed_popular">Popular</string>
+    <string name="feed_toggle_description">Currently %1$s. Tap to switch to %2$s.</string>
     <string name="tags_title">Popular tags</string>
     <string name="search_history">Recent searches</string>
 
@@ -93,6 +94,17 @@
     <string name="user_tab_stocks">Stocks</string>
     <string name="user_no_items">No posts yet</string>
     <string name="user_no_stocks">No stocks yet</string>
+    <string name="connections_title">Connections</string>
+    <string name="connections_user_title">@%1$s · %2$s</string>
+    <string name="connections_no_followers">No followers yet</string>
+    <string name="connections_no_followees">Not following anyone yet</string>
+    <string name="connections_empty_message">User connections will appear here</string>
+    <string name="comment_edit">Edit comment</string>
+    <string name="comment_delete">Delete comment</string>
+    <string name="comment_markdown">Comment (Markdown)</string>
+    <string name="comment_delete_confirm">Delete this comment? This cannot be undone.</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
 
     <string name="my_guest_title">Welcome to Knowledge</string>
     <string name="my_guest_login">Tap your avatar to sign in</string>

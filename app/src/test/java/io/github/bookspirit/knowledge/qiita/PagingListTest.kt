@@ -71,4 +71,96 @@ class PagingListTest {
         assertEquals(listOf("old-2", "page-2"), paging.state.value.items)
         assertFalse(paging.state.value.refreshing)
     }
+
+    @Test
+    fun `refresh failure retries page one instead of appending the next page`() = runTest {
+        var fail = false
+        val requested = mutableListOf<Int>()
+        val paging = PagingList<String>(this, perPage = 2)
+        paging.start { page ->
+            requested += page
+            if (fail) ApiResult.Failure("offline") else ApiResult.Success(listOf("a", "b"))
+        }
+        advanceUntilIdle()
+        fail = true
+        paging.refresh()
+        advanceUntilIdle()
+        paging.loadMore()
+        advanceUntilIdle()
+        assertEquals(listOf(1, 1), requested)
+        fail = false
+        paging.retry()
+        advanceUntilIdle()
+        assertEquals(listOf(1, 1, 1), requested)
+        assertEquals("", paging.state.value.error)
+        assertEquals(listOf("a", "b"), paging.state.value.items)
+    }
+
+    @Test
+    fun `local edits and deletions preserve paging state`() = runTest {
+        val paging = PagingList<String>(this, perPage = 2)
+        paging.start { ApiResult.Success(listOf("a", "b")) }
+        advanceUntilIdle()
+        paging.updateItems({ it == "a" }) { "edited" }
+        paging.removeItems { it == "b" }
+        assertEquals(listOf("edited"), paging.state.value.items)
+        assertTrue(paging.state.value.hasMore)
+    }
+
+    @Test
+    fun `does not request beyond the API page limit`() = runTest {
+        val requested = mutableListOf<Int>()
+        val paging = PagingList<Int>(this, perPage = 1)
+        paging.start { page -> requested += page; ApiResult.Success(listOf(page)) }
+        advanceUntilIdle()
+        repeat(110) {
+            paging.loadMore()
+            advanceUntilIdle()
+        }
+        assertEquals((1..100).toList(), requested)
+        assertFalse(paging.state.value.hasMore)
+    }
+
+    @Test
+    fun `unpaged endpoints stop after a single full response`() = runTest {
+        var calls = 0
+        val paging = PagingList<Int>(this, perPage = 2, maxPages = 1)
+        paging.start { calls++; ApiResult.Success(listOf(1, 2)) }
+        advanceUntilIdle()
+        paging.loadMore()
+        advanceUntilIdle()
+        assertEquals(1, calls)
+        assertFalse(paging.state.value.hasMore)
+    }
+
+    @Test
+    fun `overlapping pages update repeated IDs without duplicate rows`() = runTest {
+        val first = QiitaItem(id = "a", title = "old")
+        val repeated = first.copy(title = "updated")
+        val paging = PagingList<QiitaItem>(this, perPage = 2, itemKey = { it.id })
+        paging.start { page ->
+            ApiResult.Success(if (page == 1) listOf(first, QiitaItem(id = "b")) else listOf(repeated, QiitaItem(id = "c")))
+        }
+        advanceUntilIdle()
+        paging.loadMore()
+        advanceUntilIdle()
+        assertEquals(listOf("a", "b", "c"), paging.state.value.items.map { it.id })
+        assertEquals("updated", paging.state.value.items.first().title)
+        // Pagination depends on the raw server page, not the deduplicated size.
+        assertTrue(paging.state.value.hasMore)
+    }
+
+    @Test
+    fun `refresh and prepend deduplicate known IDs but preserve unknown IDs`() = runTest {
+        val paging = PagingList<QiitaItem>(this, itemKey = { it.id.takeIf(String::isNotBlank) })
+        paging.start { ApiResult.Success(listOf(QiitaItem(id = "a"), QiitaItem(id = "a"), QiitaItem(), QiitaItem())) }
+        advanceUntilIdle()
+        assertEquals(3, paging.state.value.items.size)
+        paging.prepend(QiitaItem(id = "a", title = "new"))
+        assertEquals(3, paging.state.value.items.size)
+        assertEquals("new", paging.state.value.items.first().title)
+        paging.refresh()
+        advanceUntilIdle()
+        assertEquals(3, paging.state.value.items.size)
+    }
 }

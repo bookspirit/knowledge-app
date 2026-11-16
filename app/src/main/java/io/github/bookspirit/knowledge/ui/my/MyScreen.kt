@@ -10,9 +10,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -57,6 +57,7 @@ import io.github.bookspirit.knowledge.data.SessionState
 import io.github.bookspirit.knowledge.qiita.QiitaUser
 import io.github.bookspirit.knowledge.ui.KnowledgeDestination
 import io.github.bookspirit.knowledge.ui.common.PreviewData
+import io.github.bookspirit.knowledge.ui.common.KnowledgeTopBar
 import io.github.bookspirit.knowledge.ui.common.UserAvatar
 import io.github.bookspirit.knowledge.ui.theme.KnowledgeTheme
 
@@ -91,6 +92,7 @@ fun MyScreen(
             onSettingsClick = { navController.navigate(KnowledgeDestination.Settings.route) },
             onAboutClick = { showAbout = true },
             onLogoutClick = { showLogoutConfirm = true },
+            onBack = { navController.popBackStack() },
         )
         SnackbarHost(
             hostState = snackbar,
@@ -150,17 +152,37 @@ fun MyContent(
     onSettingsClick: () -> Unit,
     onAboutClick: () -> Unit,
     onLogoutClick: () -> Unit,
+    onBack: (() -> Unit)? = null,
 ) {
-    Column(
-        modifier = Modifier.fillMaxSize().statusBarsPadding()
-            .verticalScroll(rememberScrollState()).padding(20.dp),
-    ) {
-        Text(
-            text = stringResource(R.string.nav_my),
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
+    Column(Modifier.fillMaxSize().navigationBarsPadding()) {
+        KnowledgeTopBar(title = stringResource(R.string.nav_my), onBack = onBack)
+        MyManagementContent(
+            user = user,
+            onLogin = onLogin,
+            onProfileClick = onProfileClick,
+            onPostsClick = onPostsClick,
+            onStocksClick = onStocksClick,
+            onSettingsClick = onSettingsClick,
+            onAboutClick = onAboutClick,
+            onLogoutClick = onLogoutClick,
+            modifier = Modifier.weight(1f),
         )
-        Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun MyManagementContent(
+    user: QiitaUser?,
+    onLogin: () -> Unit,
+    onProfileClick: () -> Unit,
+    onPostsClick: () -> Unit,
+    onStocksClick: () -> Unit,
+    onSettingsClick: () -> Unit,
+    onAboutClick: () -> Unit,
+    onLogoutClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
         Surface(
             shape = RoundedCornerShape(20.dp),
             color = MaterialTheme.colorScheme.primaryContainer,

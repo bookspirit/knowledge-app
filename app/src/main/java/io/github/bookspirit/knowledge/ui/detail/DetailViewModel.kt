@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 data class DetailUiState(
@@ -41,8 +43,31 @@ class DetailViewModel(application: Application) : AndroidViewModel(application) 
     private val _state = MutableStateFlow(DetailUiState())
     val state: StateFlow<DetailUiState> = _state.asStateFlow()
 
-    private val comments = PagingList<QiitaComment>(viewModelScope)
+    // The official comments endpoint does not declare pagination parameters.
+    private val comments = PagingList<QiitaComment>(
+        viewModelScope,
+        perPage = Int.MAX_VALUE,
+        maxPages = 1,
+        itemKey = { it.id.takeIf(String::isNotBlank) },
+    )
     val commentsState: StateFlow<PagingUiState<QiitaComment>> = comments.state
+
+    val commentManager = CommentManager(
+        scope = viewModelScope,
+        currentUserId = { container.session.currentUser()?.id },
+        update = repository::updateComment,
+        delete = repository::deleteComment,
+        onUpdated = { comment -> comments.updateItems({ it.id == comment.id }) { comment } },
+        onDeleted = { comment ->
+            comments.removeItems { it.id == comment.id }
+            _state.update { current ->
+                current.copy(article = current.article?.let {
+                    it.copy(commentsCount = (it.commentsCount - 1).coerceAtLeast(0))
+                })
+            }
+            _state.value.article?.let(repository::cacheItem)
+        },
+    )
 
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 4)
     val messages: SharedFlow<String> = _messages.asSharedFlow()
@@ -55,6 +80,10 @@ class DetailViewModel(application: Application) : AndroidViewModel(application) 
     private var statusJob: Job? = null
 
     init {
+        viewModelScope.launch {
+            container.session.state.map { (it as? SessionState.LoggedIn)?.user?.id }
+                .distinctUntilChanged().collect { commentManager.reset() }
+        }
         viewModelScope.launch {
             container.session.state.collect { session ->
                 when (session) {
@@ -89,7 +118,8 @@ class DetailViewModel(application: Application) : AndroidViewModel(application) 
             refreshing = cached != null,
         )
         comments.clear()
-        comments.start { page -> repository.getComments(id, page) }
+        commentManager.reset()
+        comments.start { repository.getComments(id) }
         if (container.session.isLoggedIn) checkStatus()
         loadArticle()
     }
@@ -190,6 +220,7 @@ class DetailViewModel(application: Application) : AndroidViewModel(application) 
                         )
                     }
                     comments.prepend(result.data)
+                    _state.value.article?.let(repository::cacheItem)
                     _commentPosted.emit(Unit)
                 }
                 is ApiResult.Failure -> {

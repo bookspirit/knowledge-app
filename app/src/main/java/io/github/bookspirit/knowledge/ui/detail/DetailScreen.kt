@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -52,9 +53,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
@@ -77,6 +80,8 @@ import io.github.bookspirit.knowledge.ui.common.PreviewData
 import io.github.bookspirit.knowledge.ui.common.RelativeTimeText
 import io.github.bookspirit.knowledge.ui.common.TagChips
 import io.github.bookspirit.knowledge.ui.common.UserAvatar
+import io.github.bookspirit.knowledge.ui.common.ScrollAwareHeader
+import io.github.bookspirit.knowledge.ui.common.rememberScrollChrome
 import io.github.bookspirit.knowledge.ui.theme.KnowledgeTheme
 import kotlin.math.abs
 
@@ -88,6 +93,7 @@ fun DetailScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val comments by viewModel.commentsState.collectAsStateWithLifecycle()
+    val commentManagement by viewModel.commentManager.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val app = context.applicationContext as KnowledgeApplication
     val session by app.container.session.state.collectAsStateWithLifecycle()
@@ -139,34 +145,41 @@ fun DetailScreen(
     val openInBrowser: () -> Unit = {
         article?.url?.takeIf { it.isNotBlank() }?.let(openUrl)
     }
+    val chrome = rememberScrollChrome(
+        pinned = article == null || showFontDialog || commentManagement.editing != null || commentManagement.deleting != null,
+    )
 
     Scaffold(
+        modifier = Modifier.statusBarsPadding(),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            KnowledgeTopBar(
-                onBack = { navController.navigateUp() },
-                actions = {
-                    IconButton(onClick = { showFontDialog = true }) {
-                        Text(
-                            text = "Aa",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
-                    IconButton(onClick = shareArticle, enabled = article != null) {
-                        Icon(
-                            imageVector = Icons.Filled.Share,
-                            contentDescription = stringResource(R.string.share),
-                        )
-                    }
-                    IconButton(onClick = openInBrowser, enabled = article?.url != null) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ExitToApp,
-                            contentDescription = stringResource(R.string.open_in_browser),
-                        )
-                    }
-                },
-            )
+            ScrollAwareHeader(visible = chrome.visible, modifier = Modifier.testTag("detail_toolbar")) {
+                KnowledgeTopBar(
+                    includeStatusBarPadding = false,
+                    onBack = { navController.navigateUp() },
+                    actions = {
+                        IconButton(onClick = { showFontDialog = true }) {
+                            Text(
+                                text = "Aa",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                        IconButton(onClick = shareArticle, enabled = article != null) {
+                            Icon(
+                                imageVector = Icons.Filled.Share,
+                                contentDescription = stringResource(R.string.share),
+                            )
+                        }
+                        IconButton(onClick = openInBrowser, enabled = article?.url != null) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ExitToApp,
+                                contentDescription = stringResource(R.string.open_in_browser),
+                            )
+                        }
+                    },
+                )
+            }
         },
         bottomBar = {
             CommentBar(
@@ -192,7 +205,8 @@ fun DetailScreen(
             textScale = textScale,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(padding)
+                .nestedScroll(chrome.connection),
             onRetry = viewModel::retry,
             onAuthorClick = { authorId -> navController.navigate("user?userId=${Uri.encode(authorId)}") },
             onTagClick = { tag -> navController.navigate("search?query=${Uri.encode("tag:$tag")}") },
@@ -205,8 +219,20 @@ fun DetailScreen(
             onLoadMoreComments = viewModel::loadMoreComments,
             onRetryComments = viewModel::retryComments,
             onOpenLink = openUrl,
+            currentUserId = (session as? SessionState.LoggedIn)?.user?.id,
+            onEditComment = viewModel.commentManager::edit,
+            onDeleteComment = viewModel.commentManager::requestDelete,
+            commentActionPending = commentManagement.busy,
         )
     }
+
+    CommentManagementDialog(
+        state = commentManagement,
+        onBodyChange = viewModel.commentManager::setBody,
+        onSave = viewModel.commentManager::save,
+        onDelete = viewModel.commentManager::confirmDelete,
+        onDismiss = viewModel.commentManager::dismiss,
+    )
 
     if (showFontDialog) {
         FontSizeDialog(
@@ -245,6 +271,10 @@ fun ArticleDetailContent(
     onRetryComments: () -> Unit,
     onOpenLink: (String) -> Unit,
     modifier: Modifier = Modifier,
+    currentUserId: String? = null,
+    onEditComment: (QiitaComment) -> Unit = {},
+    onDeleteComment: (QiitaComment) -> Unit = {},
+    commentActionPending: Boolean = false,
 ) {
     val article = state.article
     when {
@@ -271,7 +301,7 @@ fun ArticleDetailContent(
                 if (state.refreshing) {
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
-                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                LazyColumn(modifier = Modifier.fillMaxSize().testTag("article_detail_list")) {
                     item(key = "header") {
                         ArticleHeader(
                             article = article,
@@ -348,6 +378,10 @@ fun ArticleDetailContent(
                                     textScale = textScale,
                                     onAuthorClick = onAuthorClick,
                                     onOpenLink = onOpenLink,
+                                    canManage = canManageComment(comment, currentUserId),
+                                    actionPending = commentActionPending,
+                                    onEdit = { onEditComment(comment) },
+                                    onDelete = { onDeleteComment(comment) },
                                 )
                             }
                             item(key = "comments-footer") {
@@ -504,11 +538,15 @@ private fun ArticleAction(
 }
 
 @Composable
-private fun CommentRow(
+internal fun CommentRow(
     comment: QiitaComment,
     textScale: Float,
     onAuthorClick: (String) -> Unit,
     onOpenLink: (String) -> Unit,
+    canManage: Boolean = false,
+    actionPending: Boolean = false,
+    onEdit: () -> Unit = {},
+    onDelete: () -> Unit = {},
 ) {
     val user = comment.user
     Row(
@@ -557,6 +595,14 @@ private fun CommentRow(
                             compact = true,
                             onOpenLink = onOpenLink,
                         )
+                    }
+                }
+            }
+            if (canManage) {
+                Row {
+                    TextButton(onClick = onEdit, enabled = !actionPending) { Text(stringResource(R.string.comment_edit)) }
+                    TextButton(onClick = onDelete, enabled = !actionPending) {
+                        Text(stringResource(R.string.comment_delete), color = MaterialTheme.colorScheme.error)
                     }
                 }
             }
