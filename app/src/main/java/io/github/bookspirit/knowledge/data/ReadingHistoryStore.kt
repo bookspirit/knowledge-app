@@ -37,6 +37,8 @@ class ReadingHistoryStore(
             authorName = item.user?.name.orEmpty(),
             createdAt = item.createdAt.orEmpty(),
             viewedAt = viewedAt,
+            positionIndex = _entries.value.firstOrNull { it.id == item.id }?.positionIndex ?: 0,
+            positionOffset = _entries.value.firstOrNull { it.id == item.id }?.positionOffset ?: 0,
         )
         val next = entriesWithRecentFirst(_entries.value, entry, maxEntries)
         persist(next)
@@ -47,6 +49,21 @@ class ReadingHistoryStore(
         if (id.isBlank()) return
         val next = _entries.value.filterNot { it.id == id }
         if (next.size != _entries.value.size) persist(next)
+    }
+
+    /** Persist the viewport anchor without changing last-opened ordering. */
+    @Synchronized
+    fun updatePosition(id: String, index: Int, offset: Int) {
+        if (id.isBlank() || index < 0 || offset < 0) return
+        val current = _entries.value
+        val position = current.indexOfFirst { it.id == id }
+        if (position < 0) return
+        val entry = current[position]
+        if (entry.positionIndex == index && entry.positionOffset == offset) return
+        val next = current.toMutableList().apply {
+            this[position] = entry.copy(positionIndex = index, positionOffset = offset)
+        }
+        persist(next)
     }
 
     @Synchronized
@@ -65,7 +82,7 @@ class ReadingHistoryStore(
         return runCatching { adapter.fromJson(raw).orEmpty() }
             .getOrDefault(emptyList())
             .asSequence()
-            .filter { it.id.isNotBlank() && it.viewedAt >= 0 }
+            .filter { it.id.isNotBlank() && it.viewedAt >= 0 && it.positionIndex >= 0 && it.positionOffset >= 0 }
             .distinctBy { it.id }
             .take(maxEntries)
             .toList()
@@ -105,4 +122,6 @@ data class ReadingHistoryEntry(
     val authorName: String = "",
     val createdAt: String = "",
     val viewedAt: Long = 0,
+    val positionIndex: Int = 0,
+    val positionOffset: Int = 0,
 )

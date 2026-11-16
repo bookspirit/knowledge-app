@@ -21,7 +21,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
@@ -45,11 +47,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,6 +68,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -98,6 +105,11 @@ fun DetailScreen(
     val app = context.applicationContext as KnowledgeApplication
     val session by app.container.session.state.collectAsStateWithLifecycle()
     val textScale by app.container.preferences.textScale.collectAsStateWithLifecycle()
+    val detailListState = rememberLazyListState()
+    val historyPositionRestored = remember(itemId) { mutableStateOf(false) }
+    val savedReadingPosition = remember(itemId) {
+        app.container.readingHistory.entries.value.firstOrNull { it.id == itemId }
+    }
 
     val snackbar = remember { SnackbarHostState() }
     var commentText by rememberSaveable { mutableStateOf("") }
@@ -105,6 +117,34 @@ fun DetailScreen(
     var loginPrompt by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(itemId) { viewModel.load(itemId) }
+    val initialCommentsSettled = !comments.initialLoading &&
+        !(comments.items.isEmpty() && comments.error.isBlank() && comments.hasMore)
+    RestoreReadingPosition(
+        entry = savedReadingPosition,
+        contentReady = state.article?.id == itemId && initialCommentsSettled && !historyPositionRestored.value,
+        listState = detailListState,
+        onRestored = { historyPositionRestored.value = true },
+    )
+    LaunchedEffect(itemId, detailListState, historyPositionRestored.value) {
+        if (!historyPositionRestored.value) return@LaunchedEffect
+        snapshotFlow { detailListState.firstVisibleItemIndex to detailListState.firstVisibleItemScrollOffset }
+            .distinctUntilChanged()
+            .collectLatest { (index, offset) ->
+                delay(450)
+                app.container.readingHistory.updatePosition(itemId, index, offset)
+            }
+    }
+    DisposableEffect(itemId, detailListState) {
+        onDispose {
+            if (historyPositionRestored.value) {
+                app.container.readingHistory.updatePosition(
+                    itemId,
+                    detailListState.firstVisibleItemIndex,
+                    detailListState.firstVisibleItemScrollOffset,
+                )
+            }
+        }
+    }
     LaunchedEffect(Unit) {
         viewModel.messages.collect { snackbar.showSnackbar(it) }
     }
@@ -218,6 +258,7 @@ fun DetailScreen(
             onDeleteComment = viewModel.commentManager::requestDelete,
             commentActionPending = commentManagement.busy,
             onLoginToComment = { navController.navigate("my") },
+            listState = detailListState,
         )
     }
 
@@ -271,6 +312,7 @@ fun ArticleDetailContent(
     onDeleteComment: (QiitaComment) -> Unit = {},
     commentActionPending: Boolean = false,
     onLoginToComment: () -> Unit = {},
+    listState: LazyListState = rememberLazyListState(),
 ) {
     val article = state.article
     when {
@@ -297,7 +339,7 @@ fun ArticleDetailContent(
                 if (state.refreshing) {
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
-                LazyColumn(modifier = Modifier.fillMaxSize().testTag("article_detail_list")) {
+                LazyColumn(state = listState, modifier = Modifier.fillMaxSize().testTag("article_detail_list")) {
                     item(key = "header") {
                         ArticleHeader(
                             article = article,

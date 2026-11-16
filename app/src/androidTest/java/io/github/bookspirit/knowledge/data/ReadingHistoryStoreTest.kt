@@ -82,4 +82,27 @@ class ReadingHistoryStoreTest {
         store.record(QiitaItem(id = "a", url = "https://example.com/private"), 1)
         assertNull(store.entries.value.single().url)
     }
+
+    @Test
+    fun readingPositionPersistsWithoutChangingHistoryRecency() {
+        val store = ReadingHistoryStore(context, QiitaApiClient.createMoshi())
+        store.record(QiitaItem(id = "a"), 10)
+        store.record(QiitaItem(id = "b"), 20)
+        store.updatePosition("a", 7, 125)
+        assertEquals(listOf("b", "a"), store.entries.value.map { it.id })
+        assertEquals(ReadingHistoryEntry("a", viewedAt = 10, positionIndex = 7, positionOffset = 125), store.entries.value.last())
+        val reloaded = ReadingHistoryStore(context, QiitaApiClient.createMoshi())
+        assertEquals(7, reloaded.entries.value.last().positionIndex)
+        assertEquals(125, reloaded.entries.value.last().positionOffset)
+    }
+
+    @Test
+    fun readingPositionRequiresAnExistingEntryAndNonNegativeValues() {
+        val store = ReadingHistoryStore(context, QiitaApiClient.createMoshi())
+        store.record(QiitaItem(id = "a"), 10)
+        store.updatePosition("missing", 5, 5)
+        store.updatePosition("a", -1, 5)
+        store.updatePosition("a", 5, -1)
+        assertEquals(ReadingHistoryEntry("a", viewedAt = 10), store.entries.value.single())
+    }
 }

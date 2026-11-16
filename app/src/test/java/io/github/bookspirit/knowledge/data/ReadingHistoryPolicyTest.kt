@@ -38,4 +38,5 @@ class ReadingHistoryPolicyTest {
             ReadingHistoryStore.entriesWithRecentFirst(emptyList(), entry("a"), limit = 0)
         }
     }
+
 }
