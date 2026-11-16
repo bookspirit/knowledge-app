@@ -43,4 +43,14 @@ class AppNavigationTest {
         compose.onNodeWithContentDescription(text(R.string.back)).performClick()
         compose.onNodeWithText(text(R.string.my_management)).assertIsDisplayed()
     }
+
+    @Test
+    fun offlineArticlesAreAvailableToGuestsAndReturnToMy() {
+        compose.setContent { KnowledgeTheme { KnowledgeApp() } }
+        compose.onNodeWithTag("my_entry").performClick()
+        compose.onNodeWithText(text(R.string.offline_articles)).performClick()
+        compose.onNodeWithText(text(R.string.offline_empty)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(text(R.string.back)).performClick()
+        compose.onNodeWithText(text(R.string.my_management)).assertIsDisplayed()
+    }
 }

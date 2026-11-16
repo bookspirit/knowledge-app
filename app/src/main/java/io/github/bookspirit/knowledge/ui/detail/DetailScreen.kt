@@ -30,6 +30,7 @@ import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -62,6 +63,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
@@ -217,6 +220,7 @@ fun DetailScreen(
                                 contentDescription = stringResource(R.string.open_in_browser),
                             )
                         }
+                        OfflineSaveButton(article, state, viewModel::toggleOffline)
                     },
                 )
             }
@@ -294,6 +298,26 @@ fun DetailScreen(
 }
 
 @Composable
+internal fun OfflineSaveButton(article: QiitaItem?, state: DetailUiState, onClick: () -> Unit) {
+    val saveActionLabel = stringResource(if (state.offlineSaved) R.string.offline_saved_action else R.string.offline_save_action)
+    IconButton(
+        onClick = onClick,
+        enabled = article != null && !article.private && !article.body.isNullOrBlank() && !state.offlinePending,
+        modifier = Modifier.testTag("offline_save_button"),
+    ) {
+        if (state.offlinePending) {
+            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+        } else {
+            if (state.offlineSaved) {
+                Icon(Icons.Filled.Check, contentDescription = saveActionLabel)
+            } else {
+                Text("↓", modifier = Modifier.semantics { contentDescription = saveActionLabel })
+            }
+        }
+    }
+}
+
+@Composable
 fun ArticleDetailContent(
     state: DetailUiState,
     comments: PagingUiState<QiitaComment>,
@@ -336,6 +360,15 @@ fun ArticleDetailContent(
         }
         else -> {
             Column(modifier = modifier) {
+                if (state.offlineCopy) {
+                    Surface(color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth().testTag("offline_copy_banner")) {
+                        Text(
+                            stringResource(R.string.offline_copy_banner),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                }
                 if (state.refreshing) {
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }

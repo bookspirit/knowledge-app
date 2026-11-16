@@ -3,11 +3,13 @@ package io.github.bookspirit.knowledge.ui.detail
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
@@ -67,7 +69,7 @@ class CommentLoginPlacementTest {
         awaitArticleBody()
         compose.onNodeWithTag("article_detail_list").performScrollToNode(hasText(text(R.string.detail_no_comments)))
         compose.onNodeWithText(text(R.string.detail_no_comments)).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.login_to_comment)).assertDoesNotExist()
+        compose.onAllNodesWithText(text(R.string.login_to_comment)).assertCountEquals(0)
     }
 
     @Test
@@ -84,6 +86,6 @@ class CommentLoginPlacementTest {
             }
         }
         compose.onNodeWithText("not found").assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.login_to_comment)).assertDoesNotExist()
+        compose.onAllNodesWithText(text(R.string.login_to_comment)).assertCountEquals(0)
     }
 }

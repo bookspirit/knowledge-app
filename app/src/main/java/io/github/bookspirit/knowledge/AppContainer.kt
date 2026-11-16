@@ -9,6 +9,7 @@ import io.github.bookspirit.knowledge.data.AppPreferences
 import io.github.bookspirit.knowledge.data.AuthStore
 import io.github.bookspirit.knowledge.data.SessionManager
 import io.github.bookspirit.knowledge.data.ReadingHistoryStore
+import io.github.bookspirit.knowledge.data.OfflineArticleStore
 import io.github.bookspirit.knowledge.qiita.ApiResult
 import io.github.bookspirit.knowledge.qiita.QiitaApiClient
 import io.github.bookspirit.knowledge.qiita.QiitaRepository
@@ -31,6 +32,7 @@ class AppContainer(context: Context) {
 
     private val moshi = QiitaApiClient.createMoshi()
     val readingHistory = ReadingHistoryStore(appContext, moshi)
+    val offlineArticles = OfflineArticleStore(appContext, moshi)
     private val okHttp = QiitaApiClient.createClient { session.currentToken() }
     private val service = QiitaApiClient.createService(okHttp, moshi)
     val repository = QiitaRepository(
@@ -44,6 +46,7 @@ class AppContainer(context: Context) {
 
     fun start() {
         session.restore()
+        appScope.launch { offlineArticles.refreshIndex() }
         if (!session.isLoggedIn) return
         appScope.launch {
             when (val result = repository.getAuthenticatedUser()) {

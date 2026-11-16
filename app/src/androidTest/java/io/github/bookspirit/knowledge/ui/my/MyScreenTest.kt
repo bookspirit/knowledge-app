@@ -2,11 +2,14 @@ package io.github.bookspirit.knowledge.ui.my
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertCountEquals
 import io.github.bookspirit.knowledge.ui.createDeviceComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.compose.ui.test.onAllNodesWithText
 import io.github.bookspirit.knowledge.R
 import io.github.bookspirit.knowledge.data.ThemeMode
 import io.github.bookspirit.knowledge.ui.common.PreviewData
@@ -35,11 +38,11 @@ class MyScreenTest {
         compose.onNodeWithText(text(R.string.my_guest_login)).performClick()
         compose.onNodeWithText(text(R.string.my_tab_settings)).performClick()
         compose.onNodeWithText(text(R.string.settings_about)).performClick()
-        compose.onNodeWithText(text(R.string.logout)).assertDoesNotExist()
-        compose.onNodeWithText(text(R.string.my_tab_posts)).assertDoesNotExist()
-        compose.onNodeWithText(text(R.string.my_followed_tags)).assertDoesNotExist()
-        compose.onNodeWithText(text(R.string.settings_theme)).assertDoesNotExist()
-        compose.onNodeWithText(text(R.string.settings_text_size)).assertDoesNotExist()
+        compose.onAllNodesWithText(text(R.string.logout)).assertCountEquals(0)
+        compose.onAllNodesWithText(text(R.string.my_tab_posts)).assertCountEquals(0)
+        compose.onAllNodesWithText(text(R.string.my_followed_tags)).assertCountEquals(0)
+        compose.onAllNodesWithText(text(R.string.settings_theme)).assertCountEquals(0)
+        compose.onAllNodesWithText(text(R.string.settings_text_size)).assertCountEquals(0)
         compose.runOnIdle {
             assertTrue(loginClicked)
             assertTrue(settingsClicked)
@@ -64,7 +67,7 @@ class MyScreenTest {
         compose.onNodeWithText(text(R.string.my_tab_stocks)).performClick()
         compose.onNodeWithText(text(R.string.my_followed_tags)).performClick()
         compose.onNodeWithText(text(R.string.logout)).performClick()
-        compose.onNodeWithText(text(R.string.my_guest_login)).assertDoesNotExist()
+        compose.onAllNodesWithText(text(R.string.my_guest_login)).assertCountEquals(0)
         compose.runOnIdle {
             assertTrue(profileClicked)
             assertTrue(postsClicked)
@@ -88,8 +91,8 @@ class MyScreenTest {
         compose.onNodeWithText(text(R.string.font_standard)).assertIsSelected()
         compose.onNodeWithText(text(R.string.theme_dark)).performClick()
         compose.onNodeWithText(text(R.string.font_large)).performClick()
-        compose.onNodeWithText(text(R.string.logout)).assertDoesNotExist()
-        compose.onNodeWithText(text(R.string.settings_about)).assertDoesNotExist()
+        compose.onAllNodesWithText(text(R.string.logout)).assertCountEquals(0)
+        compose.onAllNodesWithText(text(R.string.settings_about)).assertCountEquals(0)
         compose.runOnIdle {
             assertEquals(ThemeMode.Dark, theme)
             assertEquals(1.15f, scale)

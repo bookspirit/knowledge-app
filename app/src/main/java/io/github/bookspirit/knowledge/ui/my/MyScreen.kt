@@ -95,6 +95,7 @@ fun MyScreen(
             onBack = { navController.popBackStack() },
             onFollowedTagsClick = { navController.navigate(KnowledgeDestination.FollowedTags.route) },
             onReadingHistoryClick = { navController.navigate(KnowledgeDestination.ReadingHistory.route) },
+            onOfflineArticlesClick = { navController.navigate(KnowledgeDestination.OfflineArticles.route) },
         )
         SnackbarHost(
             hostState = snackbar,
@@ -157,6 +158,7 @@ fun MyContent(
     onBack: (() -> Unit)? = null,
     onFollowedTagsClick: () -> Unit = {},
     onReadingHistoryClick: () -> Unit = {},
+    onOfflineArticlesClick: () -> Unit = {},
 ) {
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
         KnowledgeTopBar(title = stringResource(R.string.nav_my), onBack = onBack)
@@ -171,6 +173,7 @@ fun MyContent(
             onLogoutClick = onLogoutClick,
             onFollowedTagsClick = onFollowedTagsClick,
             onReadingHistoryClick = onReadingHistoryClick,
+            onOfflineArticlesClick = onOfflineArticlesClick,
             modifier = Modifier.weight(1f),
         )
     }
@@ -188,6 +191,7 @@ private fun MyManagementContent(
     onLogoutClick: () -> Unit,
     onFollowedTagsClick: () -> Unit,
     onReadingHistoryClick: () -> Unit,
+    onOfflineArticlesClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
@@ -254,6 +258,8 @@ private fun MyManagementContent(
                     HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
                 }
                 ManagementRow(Icons.AutoMirrored.Filled.List, stringResource(R.string.reading_history), onReadingHistoryClick)
+                HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
+                ManagementRow(Icons.Filled.Star, stringResource(R.string.offline_articles), onOfflineArticlesClick)
                 HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
                 ManagementRow(Icons.Filled.Settings, stringResource(R.string.my_tab_settings), onSettingsClick)
                 HorizontalDivider(modifier = Modifier.padding(start = 56.dp))

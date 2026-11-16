@@ -1,7 +1,9 @@
 package io.github.bookspirit.knowledge.ui.tag
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.bookspirit.knowledge.R
@@ -25,7 +27,7 @@ class FollowedTagsScreenTest {
         compose.setContent {
             KnowledgeTheme { FollowedTagsContent(false, PagingUiState(items = PreviewData.tags, hasMore = false), {}, { login = true }, {}, {}, {}, {}) }
         }
-        compose.onNodeWithText(PreviewData.tags.first().id).assertDoesNotExist()
+        compose.onAllNodesWithText(PreviewData.tags.first().id).assertCountEquals(0)
         compose.onNodeWithText(text(R.string.login_required_action)).performClick()
         compose.runOnIdle { assertTrue(login) }
     }

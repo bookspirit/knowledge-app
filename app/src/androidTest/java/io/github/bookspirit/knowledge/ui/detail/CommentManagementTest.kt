@@ -1,9 +1,11 @@
 package io.github.bookspirit.knowledge.ui.detail
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import io.github.bookspirit.knowledge.ui.createDeviceComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.bookspirit.knowledge.R
@@ -36,8 +38,8 @@ class CommentManagementTest {
         compose.setContent {
             KnowledgeTheme { CommentRow(PreviewData.comments.first(), 1f, {}, {}, canManage = false) }
         }
-        compose.onNodeWithText(text(R.string.comment_edit)).assertDoesNotExist()
-        compose.onNodeWithText(text(R.string.comment_delete)).assertDoesNotExist()
+        compose.onAllNodesWithText(text(R.string.comment_edit)).assertCountEquals(0)
+        compose.onAllNodesWithText(text(R.string.comment_delete)).assertCountEquals(0)
     }
 
     @Test

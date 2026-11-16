@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.bookspirit.knowledge.KnowledgeApplication
 import io.github.bookspirit.knowledge.R
 import io.github.bookspirit.knowledge.data.SessionState
+import io.github.bookspirit.knowledge.data.OfflineSaveResult
 import io.github.bookspirit.knowledge.qiita.ApiResult
 import io.github.bookspirit.knowledge.qiita.PagingList
 import io.github.bookspirit.knowledge.qiita.PagingUiState
@@ -33,6 +34,10 @@ data class DetailUiState(
     val likePending: Boolean = false,
     val stockPending: Boolean = false,
     val commentSending: Boolean = false,
+    val offlineCopy: Boolean = false,
+    val offlineSaved: Boolean = false,
+    val offlinePending: Boolean = false,
+    val offlineError: String = "",
 )
 
 class DetailViewModel(application: Application) : AndroidViewModel(application) {
@@ -80,6 +85,12 @@ class DetailViewModel(application: Application) : AndroidViewModel(application) 
     private var statusJob: Job? = null
 
     init {
+        viewModelScope.launch { container.offlineArticles.refreshIndex() }
+        viewModelScope.launch {
+            container.offlineArticles.entries.collect { entries ->
+                _state.update { current -> current.copy(offlineSaved = entries.any { it.id == itemId }) }
+            }
+        }
         viewModelScope.launch {
             container.session.state.map { (it as? SessionState.LoggedIn)?.user?.id }
                 .distinctUntilChanged().collect { commentManager.reset() }
@@ -116,6 +127,7 @@ class DetailViewModel(application: Application) : AndroidViewModel(application) 
             article = cached,
             loading = cached == null,
             refreshing = cached != null,
+            offlineSaved = container.offlineArticles.entries.value.any { it.id == id },
         )
         comments.clear()
         commentManager.reset()
@@ -136,6 +148,38 @@ class DetailViewModel(application: Application) : AndroidViewModel(application) 
         }
         loadArticle()
         if (commentsState.value.items.isEmpty()) comments.retry()
+    }
+
+    fun toggleOffline() {
+        val article = _state.value.article ?: return
+        if (article.private || article.id.isBlank() || _state.value.offlinePending) return
+        _state.update { it.copy(offlinePending = true, offlineError = "") }
+        viewModelScope.launch {
+            if (_state.value.offlineSaved) {
+                container.offlineArticles.remove(article.id)
+                _state.update { it.copy(offlinePending = false, offlineSaved = false, offlineError = "") }
+                _messages.emit(getApplication<Application>().getString(R.string.offline_removed))
+                return@launch
+            }
+            when (container.offlineArticles.save(article)) {
+                OfflineSaveResult.Saved, OfflineSaveResult.AlreadySaved -> {
+                    _state.update { it.copy(offlinePending = false, offlineSaved = true, offlineError = "") }
+                    _messages.emit(getApplication<Application>().getString(R.string.offline_saved))
+                }
+                OfflineSaveResult.PrivateArticle -> offlineSaveFailure(R.string.offline_private)
+                OfflineSaveResult.UnsupportedArticle -> offlineSaveFailure(R.string.offline_unsupported)
+                OfflineSaveResult.MissingBody -> offlineSaveFailure(R.string.offline_missing_body)
+                OfflineSaveResult.ItemTooLarge -> offlineSaveFailure(R.string.offline_item_too_large)
+                OfflineSaveResult.LimitReached -> offlineSaveFailure(R.string.offline_limit_reached)
+                OfflineSaveResult.Failed -> offlineSaveFailure(R.string.offline_save_failed)
+            }
+        }
+    }
+
+    private fun offlineSaveFailure(messageRes: Int) {
+        val message = getApplication<Application>().getString(messageRes)
+        _state.update { it.copy(offlinePending = false, offlineError = message) }
+        viewModelScope.launch { _messages.emit(message) }
     }
 
     fun toggleLike() {
@@ -247,19 +291,30 @@ class DetailViewModel(application: Application) : AndroidViewModel(application) 
                             loading = false,
                             refreshing = false,
                             error = "",
+                            offlineCopy = false,
                         )
                     }
                     checkStatus()
                 }
                 is ApiResult.Failure -> {
-                    _state.update {
-                        it.copy(
-                            loading = false,
-                            refreshing = false,
-                            error = if (it.article == null) result.message else "",
-                        )
+                    val offline = container.offlineArticles.get(itemId)
+                    if (offline != null) {
+                        repository.cacheItem(offline)
+                        _state.update {
+                            it.copy(article = offline, loading = false, refreshing = false, error = "", offlineCopy = true)
+                        }
+                    } else {
+                        val currentArticle = _state.value.article
+                        _state.update {
+                            it.copy(
+                                loading = false,
+                                refreshing = false,
+                                error = if (it.article == null) result.message else "",
+                            )
+                        }
+                        if (currentArticle == null) _messages.emit(getApplication<Application>().getString(R.string.offline_cannot_open))
                     }
-                    if (_state.value.article != null) {
+                    if (_state.value.article != null && !_state.value.offlineCopy) {
                         _messages.emit(result.message)
                     }
                 }

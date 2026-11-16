@@ -7,8 +7,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertCountEquals
 import io.github.bookspirit.knowledge.ui.createDeviceComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
@@ -47,7 +49,7 @@ class DetailChromeTest {
         compose.setContent { KnowledgeTheme { TestDetail() } }
         compose.onNodeWithTag("article_detail_list").performTouchInput { swipeUp() }
         compose.waitForIdle()
-        compose.onNodeWithTag("detail_toolbar").assertDoesNotExist()
+        compose.onAllNodesWithTag("detail_toolbar").assertCountEquals(0)
         compose.onNodeWithTag("article_detail_list").performTouchInput { swipeDown() }
         compose.waitForIdle()
         compose.onNodeWithTag("detail_toolbar").assertIsDisplayed()

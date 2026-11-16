@@ -6,9 +6,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertCountEquals
 import io.github.bookspirit.knowledge.ui.createDeviceComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
@@ -46,9 +49,9 @@ class HomeChromeTest {
     @Test
     fun modeControlShowsOnlyCurrentModeAndCycles() {
         compose.setContent { KnowledgeTheme { TestHome() } }
-        compose.onNodeWithText(text(R.string.feed_popular)).assertDoesNotExist()
+        compose.onAllNodesWithText(text(R.string.feed_popular)).assertCountEquals(0)
         compose.onNodeWithText(text(R.string.feed_latest)).performClick()
-        compose.onNodeWithText(text(R.string.feed_latest)).assertDoesNotExist()
+        compose.onAllNodesWithText(text(R.string.feed_latest)).assertCountEquals(0)
         compose.onNodeWithText(text(R.string.feed_popular)).performClick()
         compose.onNodeWithText(text(R.string.feed_latest)).assertIsDisplayed()
     }
@@ -67,7 +70,7 @@ class HomeChromeTest {
         compose.onNodeWithTag("home_header").assertIsDisplayed()
         compose.onNodeWithTag("article_list").performTouchInput { swipeUp() }
         compose.waitForIdle()
-        compose.onNodeWithTag("home_header").assertDoesNotExist()
+        compose.onAllNodesWithTag("home_header").assertCountEquals(0)
         compose.onNodeWithTag("article_list").performTouchInput { swipeDown() }
         compose.waitForIdle()
         compose.onNodeWithTag("home_header").assertIsDisplayed()
@@ -78,7 +81,7 @@ class HomeChromeTest {
         compose.setContent { KnowledgeTheme { TestHome(focused = true) } }
         compose.onNodeWithTag("home_header").assertIsDisplayed()
         compose.onNodeWithText(text(R.string.cancel)).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.feed_latest)).assertDoesNotExist()
+        compose.onAllNodesWithText(text(R.string.feed_latest)).assertCountEquals(0)
     }
 
     @Test
