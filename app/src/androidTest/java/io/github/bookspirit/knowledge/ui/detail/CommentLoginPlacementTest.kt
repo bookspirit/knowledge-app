@@ -2,9 +2,11 @@ package io.github.bookspirit.knowledge.ui.detail
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
@@ -36,22 +38,33 @@ class CommentLoginPlacementTest {
         )
     }
 
+    private fun awaitArticleBody() {
+        // Markdown parsing runs off the Compose test clock. Its loading placeholder
+        // is much shorter than the final body, so wait before asserting positions.
+        compose.waitUntil(timeoutMillis = 10_000) {
+            compose.onAllNodesWithText("Paragraph 1").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.waitForIdle()
+    }
+
     @Test
     fun guestPromptAppearsOnlyAtTheCommentsAndScrollsAway() {
         var loginClicked = false
         compose.setContent { KnowledgeTheme { TestArticle(onLogin = { loginClicked = true }) } }
-        compose.onNodeWithText(text(R.string.login_to_comment)).assertDoesNotExist()
+        awaitArticleBody()
+        compose.onNodeWithText(text(R.string.login_to_comment)).assertIsNotDisplayed()
         compose.onNodeWithTag("article_detail_list").performScrollToNode(hasTestTag("comment_login_prompt"))
         compose.onNodeWithText(text(R.string.login_to_comment)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.login_required_action)).performClick()
         compose.runOnIdle { assertTrue(loginClicked) }
         compose.onNodeWithTag("article_detail_list").performScrollToIndex(0)
-        compose.onNodeWithText(text(R.string.login_to_comment)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.login_to_comment)).assertIsNotDisplayed()
     }
 
     @Test
     fun signedInReaderHasNoInlineLoginPrompt() {
         compose.setContent { KnowledgeTheme { TestArticle(userId = "me") } }
+        awaitArticleBody()
         compose.onNodeWithTag("article_detail_list").performScrollToNode(hasText(text(R.string.detail_no_comments)))
         compose.onNodeWithText(text(R.string.detail_no_comments)).assertIsDisplayed()
         compose.onNodeWithText(text(R.string.login_to_comment)).assertDoesNotExist()
