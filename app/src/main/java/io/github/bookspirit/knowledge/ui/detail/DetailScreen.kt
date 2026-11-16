@@ -115,7 +115,6 @@ fun DetailScreen(
     val isLoggedIn = session is SessionState.LoggedIn
     val loginForLike = stringResource(R.string.login_to_like)
     val loginForStock = stringResource(R.string.login_to_stock)
-    val loginForComment = stringResource(R.string.login_to_comment)
 
     val openUrl: (String) -> Unit = { url ->
         runCatching {
@@ -150,7 +149,8 @@ fun DetailScreen(
     )
 
     Scaffold(
-        modifier = Modifier.statusBarsPadding(),
+        modifier = Modifier.statusBarsPadding()
+            .then(if (!isLoggedIn || article == null) Modifier.navigationBarsPadding() else Modifier),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             ScrollAwareHeader(visible = chrome.visible, modifier = Modifier.testTag("detail_toolbar")) {
@@ -182,20 +182,14 @@ fun DetailScreen(
             }
         },
         bottomBar = {
-            CommentBar(
-                isLoggedIn = isLoggedIn,
-                text = commentText,
-                sending = state.commentSending,
-                onTextChange = { commentText = it },
-                onSend = {
-                    if (isLoggedIn) {
-                        viewModel.postComment(commentText)
-                    } else {
-                        loginPrompt = loginForComment
-                    }
-                },
-                onLogin = { navController.navigate("my") },
-            )
+            if (isLoggedIn && article != null) {
+                CommentBar(
+                    text = commentText,
+                    sending = state.commentSending,
+                    onTextChange = { commentText = it },
+                    onSend = { viewModel.postComment(commentText) },
+                )
+            }
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
@@ -223,6 +217,7 @@ fun DetailScreen(
             onEditComment = viewModel.commentManager::edit,
             onDeleteComment = viewModel.commentManager::requestDelete,
             commentActionPending = commentManagement.busy,
+            onLoginToComment = { navController.navigate("my") },
         )
     }
 
@@ -275,6 +270,7 @@ fun ArticleDetailContent(
     onEditComment: (QiitaComment) -> Unit = {},
     onDeleteComment: (QiitaComment) -> Unit = {},
     commentActionPending: Boolean = false,
+    onLoginToComment: () -> Unit = {},
 ) {
     val article = state.article
     when {
@@ -344,6 +340,11 @@ fun ArticleDetailContent(
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
                         )
+                    }
+                    if (currentUserId.isNullOrBlank()) {
+                        item(key = "comments-login") {
+                            CommentLoginPrompt(onLogin = onLoginToComment)
+                        }
                     }
                     when {
                         comments.initialLoading -> item(key = "comments-loading") {
@@ -652,13 +653,30 @@ private fun CommentsFooter(
 }
 
 @Composable
+private fun CommentLoginPrompt(onLogin: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().testTag("comment_login_prompt")
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.login_to_comment),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onLogin) {
+            Text(stringResource(R.string.login_required_action))
+        }
+    }
+}
+
+@Composable
 private fun CommentBar(
-    isLoggedIn: Boolean,
     text: String,
     sending: Boolean,
     onTextChange: (String) -> Unit,
     onSend: () -> Unit,
-    onLogin: () -> Unit,
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surface,
@@ -668,55 +686,34 @@ private fun CommentBar(
             .navigationBarsPadding()
             .imePadding(),
     ) {
-        if (!isLoggedIn) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(8.dp),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            OutlinedTextField(
+                value = text,
+                onValueChange = onTextChange,
+                modifier = Modifier.weight(1f),
+                minLines = 1,
+                maxLines = 4,
+                shape = RoundedCornerShape(20.dp),
+                placeholder = { Text(stringResource(R.string.detail_comment_hint)) },
+            )
+            Spacer(Modifier.width(4.dp))
+            IconButton(
+                onClick = onSend,
+                enabled = text.isNotBlank() && !sending,
             ) {
-                Text(
-                    text = stringResource(R.string.login_to_comment),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = onLogin) {
-                    Text(stringResource(R.string.login_required_action))
-                }
-            }
-        } else {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(8.dp),
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = onTextChange,
-                    modifier = Modifier.weight(1f),
-                    minLines = 1,
-                    maxLines = 4,
-                    shape = RoundedCornerShape(20.dp),
-                    placeholder = { Text(stringResource(R.string.detail_comment_hint)) },
-                )
-                Spacer(Modifier.width(4.dp))
-                IconButton(
-                    onClick = onSend,
-                    enabled = text.isNotBlank() && !sending,
-                ) {
-                    if (sending) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            strokeWidth = 2.dp,
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.Send,
-                            contentDescription = stringResource(R.string.send),
-                        )
-                    }
+                if (sending) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Send,
+                        contentDescription = stringResource(R.string.send),
+                    )
                 }
             }
         }
