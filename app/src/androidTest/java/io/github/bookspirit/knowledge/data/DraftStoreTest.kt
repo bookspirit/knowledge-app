@@ -18,11 +18,13 @@ class DraftStoreTest {
     @Test
     fun draftsPersistAcrossStoreInstancesAndSortNewestFirst() {
         val first = store()
-        first.upsert(ArticleDraft("a", "First", "Body", listOf("Android"), 100))
+        first.upsert(ArticleDraft("a", "First", "Body", listOf("Android"), 100, private = true))
         first.upsert(ArticleDraft("b", "Second", "Body", listOf("Kotlin"), 200))
         val reopened = store()
         assertEquals(listOf("b", "a"), reopened.drafts.value.map { it.localId })
         assertEquals("First", reopened.get("a")?.title)
+        assertTrue(reopened.get("a")?.private == true)
+        assertFalse(reopened.get("b")?.private == true)
     }
 
     @Test

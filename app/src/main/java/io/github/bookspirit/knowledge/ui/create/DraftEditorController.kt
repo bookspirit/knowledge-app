@@ -25,6 +25,8 @@ data class DraftEditorState(
     val title: String = "",
     val body: String = "",
     val tagsText: String = "",
+    val private: Boolean = false,
+    val originalPrivate: Boolean = false,
     val saving: Boolean = false,
     val lastSavedAt: Long? = null,
     val draftLimitReached: Boolean = false,
@@ -51,12 +53,18 @@ data class DraftEditorState(
 class DraftEditorController(
     private val scope: CoroutineScope,
     private val store: DraftRepository,
-    private val publish: suspend (title: String, body: String, tags: List<String>) -> ApiResult<QiitaItem>,
+    private val publish: suspend (
+        title: String,
+        body: String,
+        tags: List<String>,
+        private: Boolean,
+    ) -> ApiResult<QiitaItem>,
     private val update: suspend (
         itemId: String,
         title: String,
         body: String,
         tags: List<String>,
+        private: Boolean,
     ) -> ApiResult<QiitaItem>,
     private val load: suspend (itemId: String) -> ApiResult<QiitaItem>,
     private val now: () -> Long = System::currentTimeMillis,
@@ -85,6 +93,7 @@ class DraftEditorController(
                 title = existing.title,
                 body = existing.body,
                 tagsText = existing.tags.joinToString(", "),
+                private = existing.private,
                 lastSavedAt = existing.updatedAt,
             )
         } else {
@@ -114,6 +123,7 @@ class DraftEditorController(
     fun updateTitle(value: String) = edit { it.copy(title = value) }
     fun updateBody(value: String) = edit { it.copy(body = value) }
     fun updateTags(value: String) = edit { it.copy(tagsText = value) }
+    fun updatePrivate(value: Boolean) = edit { it.copy(private = value) }
 
     private fun edit(transform: (DraftEditorState) -> DraftEditorState) {
         _state.update { current -> transform(current).copy(publishError = "", draftLimitReached = false) }
@@ -132,6 +142,7 @@ class DraftEditorController(
                 body = current.body,
                 tags = DraftValidator.parseTags(current.tagsText),
                 updatedAt = now(),
+                private = current.private,
             ),
         )
         _state.update {
@@ -166,7 +177,7 @@ class DraftEditorController(
         saveJob?.cancel()
         _state.update { it.copy(publishing = true, publishError = "", draftLimitReached = false) }
         scope.launch {
-            val result = publish(validation.title, validation.body, validation.tags)
+            val result = publish(validation.title, validation.body, validation.tags, current.private)
             ensureActive()
             when (result) {
                 is ApiResult.Success -> {
@@ -185,7 +196,13 @@ class DraftEditorController(
     private fun submitUpdate(current: DraftEditorState, validation: DraftValidation): Boolean {
         _state.update { it.copy(publishing = true, publishError = "") }
         scope.launch {
-            val result = update(current.itemId, validation.title, validation.body, validation.tags)
+            val result = update(
+                current.itemId,
+                validation.title,
+                validation.body,
+                validation.tags,
+                current.private,
+            )
             ensureActive()
             when (result) {
                 is ApiResult.Success -> {
@@ -196,6 +213,8 @@ class DraftEditorController(
                             tagsText = result.data.tags
                                 .joinToString(", ") { tag -> tag.name }
                                 .ifBlank { validation.tags.joinToString(", ") },
+                            private = result.data.private,
+                            originalPrivate = result.data.private,
                             publishing = false,
                             publishError = "",
                         )
@@ -221,6 +240,8 @@ class DraftEditorController(
                             title = result.data.title,
                             body = result.data.body.orEmpty(),
                             tagsText = result.data.tags.joinToString(", ") { it.name },
+                            private = result.data.private,
+                            originalPrivate = result.data.private,
                             loading = false,
                             loadError = "",
                         )

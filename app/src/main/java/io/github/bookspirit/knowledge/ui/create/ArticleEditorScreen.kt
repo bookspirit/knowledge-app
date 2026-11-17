@@ -1,9 +1,11 @@
 package io.github.bookspirit.knowledge.ui.create
 
 import android.net.Uri
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +23,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -33,9 +36,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -84,6 +94,7 @@ fun ArticleEditorScreen(
         onTitleChange = viewModel.controller::updateTitle,
         onBodyChange = viewModel.controller::updateBody,
         onTagsChange = viewModel.controller::updateTags,
+        onPrivateChange = viewModel.controller::updatePrivate,
         onPublish = viewModel.controller::publishNow,
         onSaveNow = viewModel.controller::saveNow,
         onRetryLoad = viewModel.controller::retryLoad,
@@ -105,6 +116,7 @@ internal fun ArticleEditorContent(
     onTitleChange: (String) -> Unit,
     onBodyChange: (String) -> Unit,
     onTagsChange: (String) -> Unit,
+    onPrivateChange: (Boolean) -> Unit,
     onPublish: () -> Boolean,
     onSaveNow: () -> Unit,
     onDiscard: () -> Unit,
@@ -169,6 +181,7 @@ internal fun ArticleEditorContent(
                 onTitleChange = onTitleChange,
                 onBodyChange = onBodyChange,
                 onTagsChange = onTagsChange,
+                onPrivateChange = onPrivateChange,
                 onSaveNow = onSaveNow,
                 onDiscard = { showDiscardConfirm = true },
             )
@@ -195,10 +208,14 @@ internal fun ArticleEditorContent(
                     Text(stringResource(R.string.editor_publish_confirm_tags, validation.tags.joinToString(", ")))
                     Text(
                         stringResource(
-                            if (editingPublished) {
-                                R.string.editor_save_confirm_body
-                            } else {
-                                R.string.editor_publish_confirm_body
+                            when {
+                                editingPublished && state.originalPrivate && !state.private ->
+                                    R.string.editor_save_confirm_body_public
+                                editingPublished && state.private ->
+                                    R.string.editor_save_confirm_body_private
+                                editingPublished -> R.string.editor_save_confirm_body
+                                state.private -> R.string.editor_publish_confirm_body_private
+                                else -> R.string.editor_publish_confirm_body
                             },
                         ),
                         style = MaterialTheme.typography.bodySmall,
@@ -255,9 +272,18 @@ private fun ColumnScope.EditorFields(
     onTitleChange: (String) -> Unit,
     onBodyChange: (String) -> Unit,
     onTagsChange: (String) -> Unit,
+    onPrivateChange: (Boolean) -> Unit,
     onSaveNow: () -> Unit,
     onDiscard: () -> Unit,
 ) {
+    var bodyValue by remember { mutableStateOf(TextFieldValue(state.body)) }
+    val bodyFocus = remember { FocusRequester() }
+    val visibilityLocked = editingPublished && !state.originalPrivate
+    LaunchedEffect(state.body) {
+        if (state.body != bodyValue.text) {
+            bodyValue = TextFieldValue(state.body, TextRange(state.body.length))
+        }
+    }
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp)) {
         if (editingPublished) {
             Text(
@@ -289,6 +315,39 @@ private fun ColumnScope.EditorFields(
                 ?: { Text(stringResource(R.string.editor_tags_hint)) },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
         )
+        Spacer(Modifier.height(8.dp))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.editor_visibility_title),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                Text(
+                    text = stringResource(
+                        if (state.private) {
+                            R.string.editor_visibility_private_hint
+                        } else {
+                            R.string.editor_visibility_public_hint
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(
+                checked = state.private,
+                onCheckedChange = onPrivateChange,
+                enabled = !visibilityLocked,
+                modifier = Modifier.testTag("visibility_switch"),
+            )
+        }
+        if (visibilityLocked) {
+            Text(
+                text = stringResource(R.string.editor_visibility_locked),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected = !preview, onClick = { onPreviewChange(false) }, label = { Text(stringResource(R.string.editor_edit_tab)) })
@@ -307,6 +366,25 @@ private fun ColumnScope.EditorFields(
             }
         }
         Spacer(Modifier.height(8.dp))
+        if (!preview) {
+            MarkdownToolbar(
+                onAction = { action ->
+                    val edit = MarkdownEditing.apply(
+                        action = action,
+                        text = bodyValue.text,
+                        selectionStart = bodyValue.selection.start,
+                        selectionEnd = bodyValue.selection.end,
+                    )
+                    bodyValue = TextFieldValue(
+                        text = edit.text,
+                        selection = TextRange(edit.selectionStart, edit.selectionEnd),
+                    )
+                    onBodyChange(edit.text)
+                    bodyFocus.requestFocus()
+                },
+            )
+            Spacer(Modifier.height(4.dp))
+        }
         if (preview) {
             if (state.body.isBlank()) {
                 Text(
@@ -320,9 +398,16 @@ private fun ColumnScope.EditorFields(
             }
         } else {
             OutlinedTextField(
-                value = state.body,
-                onValueChange = onBodyChange,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 240.dp).testTag("draft_body"),
+                value = bodyValue,
+                onValueChange = {
+                    bodyValue = it
+                    onBodyChange(it.text)
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 240.dp)
+                    .focusRequester(bodyFocus)
+                    .testTag("draft_body"),
                 minLines = 12,
                 label = { Text(stringResource(R.string.editor_body_label)) },
                 isError = attempted && issues[DraftField.Body] != null,
@@ -364,6 +449,50 @@ private fun ColumnScope.EditorFields(
 }
 
 @Composable
+private fun MarkdownToolbar(onAction: (MarkdownAction) -> Unit) {
+    val actions = listOf(
+        ToolbarAction("H2", R.string.editor_format_heading, MarkdownAction.Heading),
+        ToolbarAction("B", R.string.editor_format_bold, MarkdownAction.Bold),
+        ToolbarAction("I", R.string.editor_format_italic, MarkdownAction.Italic),
+        ToolbarAction("S", R.string.editor_format_strikethrough, MarkdownAction.Strikethrough),
+        ToolbarAction("`", R.string.editor_format_inline_code, MarkdownAction.InlineCode),
+        ToolbarAction("</>", R.string.editor_format_code_block, MarkdownAction.CodeBlock),
+        ToolbarAction("•", R.string.editor_format_bullet, MarkdownAction.BulletList),
+        ToolbarAction("1.", R.string.editor_format_numbered, MarkdownAction.NumberedList),
+        ToolbarAction("❝", R.string.editor_format_quote, MarkdownAction.Quote),
+        ToolbarAction("[ ]", R.string.editor_format_link, MarkdownAction.Link),
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        actions.forEach { item ->
+            val description = stringResource(item.descriptionRes)
+            TextButton(
+                onClick = { onAction(item.action) },
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                modifier = Modifier
+                    .height(32.dp)
+                    .testTag("format_${item.action.name.lowercase()}")
+                    .semantics { contentDescription = description },
+            ) {
+                Text(
+                    text = item.label,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+    }
+}
+
+private data class ToolbarAction(
+    val label: String,
+    val descriptionRes: Int,
+    val action: MarkdownAction,
+)
+
+@Composable
 private fun draftIssueText(field: DraftField, issue: DraftIssue?, show: Boolean): (@Composable () -> Unit)? {
     if (!show || issue == null) return null
     val message = stringResource(
@@ -392,7 +521,7 @@ private fun ArticleEditorPreview() {
                 tagsText = "Android, Compose",
             ),
             loggedIn = true,
-            onTitleChange = {}, onBodyChange = {}, onTagsChange = {},
+            onTitleChange = {}, onBodyChange = {}, onTagsChange = {}, onPrivateChange = {},
             onPublish = { true }, onSaveNow = {}, onDiscard = {}, onBack = {},
         )
     }
@@ -405,7 +534,7 @@ private fun DraftEmptyPreview() {
         ArticleEditorContent(
             state = DraftEditorState(localId = "local"),
             loggedIn = false,
-            onTitleChange = {}, onBodyChange = {}, onTagsChange = {},
+            onTitleChange = {}, onBodyChange = {}, onTagsChange = {}, onPrivateChange = {},
             onPublish = { false }, onSaveNow = {}, onDiscard = {}, onBack = {},
         )
     }

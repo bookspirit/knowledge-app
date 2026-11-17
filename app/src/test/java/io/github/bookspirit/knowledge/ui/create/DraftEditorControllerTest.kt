@@ -34,10 +34,10 @@ class DraftEditorControllerTest {
 
     private fun kotlinx.coroutines.test.TestScope.newController(
         drafts: FakeDrafts = FakeDrafts(),
-        publish: suspend (String, String, List<String>) -> ApiResult<QiitaItem> = { title, _, _ ->
+        publish: suspend (String, String, List<String>, Boolean) -> ApiResult<QiitaItem> = { title, _, _, _ ->
             ApiResult.Success(QiitaItem(id = "posted", title = title))
         },
-        update: suspend (String, String, String, List<String>) -> ApiResult<QiitaItem> = { id, title, body, _ ->
+        update: suspend (String, String, String, List<String>, Boolean) -> ApiResult<QiitaItem> = { id, title, body, _, _ ->
             ApiResult.Success(QiitaItem(id = id, title = title, body = body))
         },
         load: suspend (String) -> ApiResult<QiitaItem> = { id ->
@@ -100,7 +100,7 @@ class DraftEditorControllerTest {
     @Test
     fun `publish is refused for invalid drafts without a network call`() = runTest {
         var calls = 0
-        val controller = newController(publish = { _, _, _ -> calls++; ApiResult.Success(QiitaItem()) })
+        val controller = newController(publish = { _, _, _, _ -> calls++; ApiResult.Success(QiitaItem()) })
         controller.open(null)
         controller.updateTitle("Only a title")
         assertFalse(controller.publishNow())
@@ -113,7 +113,7 @@ class DraftEditorControllerTest {
     fun `publish trims content and deletes the local draft on success`() = runTest {
         val drafts = FakeDrafts()
         var received: Triple<String, String, List<String>>? = null
-        val controller = newController(drafts, publish = { title, body, tags ->
+        val controller = newController(drafts, publish = { title, body, tags, _ ->
             received = Triple(title, body, tags)
             ApiResult.Success(QiitaItem(id = "new-item"))
         })
@@ -133,7 +133,7 @@ class DraftEditorControllerTest {
     fun `failed publish keeps draft, retry stays possible and exposes the error`() = runTest {
         val drafts = FakeDrafts()
         var fail = true
-        val controller = newController(drafts, publish = { _, _, _ ->
+        val controller = newController(drafts, publish = { _, _, _, _ ->
             if (fail) ApiResult.Failure("rate limited", code = 429) else ApiResult.Success(QiitaItem(id = "ok"))
         })
         controller.open(null)
@@ -156,7 +156,7 @@ class DraftEditorControllerTest {
     fun `duplicate publish taps are ignored while one is running`() = runTest {
         var calls = 0
         val gate = CompletableDeferred<ApiResult<QiitaItem>>()
-        val controller = newController(publish = { _, _, _ -> calls++; gate.await() })
+        val controller = newController(publish = { _, _, _, _ -> calls++; gate.await() })
         controller.open(null)
         controller.updateTitle("T")
         controller.updateBody("B")
@@ -244,9 +244,9 @@ class DraftEditorControllerTest {
         var received: List<Any>? = null
         val controller = newController(
             drafts,
-            publish = { _, _, _ -> fail("published edits must not POST") },
-            update = { id, title, body, tags ->
-                received = listOf(id, title, body, tags)
+            publish = { _, _, _, _ -> fail("published edits must not POST") },
+            update = { id, title, body, tags, private ->
+                received = listOf(id, title, body, tags, private)
                 ApiResult.Success(QiitaItem(id = id, title = title, body = body, tags = tags.map { QiitaTag(it) }))
             },
         )
@@ -266,7 +266,7 @@ class DraftEditorControllerTest {
         job.cancel()
 
         assertEquals(
-            listOf("item-1", "New title", "New body", listOf("Android", "Compose", "Kotlin")),
+            listOf("item-1", "New title", "New body", listOf("Android", "Compose", "Kotlin"), false),
             received,
         )
         assertEquals("New title", controller.state.value.title)
@@ -278,7 +278,7 @@ class DraftEditorControllerTest {
     @Test
     fun `failed published save keeps the edited content and exposes the error`() = runTest {
         val controller = newController(
-            update = { _, _, _, _ -> ApiResult.Failure("rate limited", code = 429) },
+            update = { _, _, _, _, _ -> ApiResult.Failure("rate limited", code = 429) },
         )
         controller.openPublished("item-1")
         advanceUntilIdle()
@@ -304,5 +304,64 @@ class DraftEditorControllerTest {
         runCurrent()
         assertTrue(drafts.items.isEmpty())
         assertNull(controller.state.value.lastSavedAt)
+    }
+
+    @Test
+    fun `limited sharing is saved with the draft and sent on publish`() = runTest {
+        val drafts = FakeDrafts()
+        var sentPrivate: Boolean? = null
+        val controller = newController(
+            drafts,
+            publish = { title, _, _, private ->
+                sentPrivate = private
+                ApiResult.Success(QiitaItem(id = "posted", title = title, private = private))
+            },
+        )
+        controller.open(null)
+        controller.updateTitle("Limited")
+        controller.updateBody("Body")
+        controller.updateTags("tag")
+        controller.updatePrivate(true)
+        controller.saveNow()
+        assertTrue(drafts.items.values.single().private)
+
+        assertTrue(controller.publishNow())
+        advanceUntilIdle()
+        assertEquals(true, sentPrivate)
+    }
+
+    @Test
+    fun `published article visibility is loaded and can be changed when originally limited`() = runTest {
+        var sentPrivate: Boolean? = null
+        val controller = newController(
+            load = { id ->
+                ApiResult.Success(
+                    QiitaItem(
+                        id = id,
+                        title = "Limited",
+                        body = "Body",
+                        tags = listOf(QiitaTag("tag")),
+                        private = true,
+                    ),
+                )
+            },
+            update = { _, _, _, _, private ->
+                sentPrivate = private
+                ApiResult.Success(
+                    QiitaItem(id = "item-1", title = "Limited", body = "Body", private = private),
+                )
+            },
+        )
+        controller.openPublished("item-1")
+        advanceUntilIdle()
+        assertTrue(controller.state.value.private)
+        assertTrue(controller.state.value.originalPrivate)
+
+        controller.updatePrivate(false)
+        assertTrue(controller.publishNow())
+        advanceUntilIdle()
+        assertEquals(false, sentPrivate)
+        assertFalse(controller.state.value.private)
+        assertFalse(controller.state.value.originalPrivate)
     }
 }

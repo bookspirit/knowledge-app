@@ -14,6 +14,7 @@ data class ArticleDraft(
     val body: String = "",
     val tags: List<String> = emptyList(),
     val updatedAt: Long = 0,
+    val private: Boolean = false,
 )
 
 interface DraftRepository {

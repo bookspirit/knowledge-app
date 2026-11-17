@@ -115,6 +115,7 @@ internal fun DraftsContent(
                                 listOf(
                                     savedAt(draft.updatedAt),
                                     draft.tags.joinToString(", ").takeIf { it.isNotBlank() },
+                                    stringResource(R.string.editor_visibility_private).takeIf { draft.private },
                                 ).filterNotNull().joinToString(" · "),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,

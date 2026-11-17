@@ -2,11 +2,15 @@ package io.github.bookspirit.knowledge.ui.create
 
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.bookspirit.knowledge.R
 import io.github.bookspirit.knowledge.data.ArticleDraft
@@ -28,12 +32,14 @@ class ArticleEditorTest {
         loggedIn: Boolean = true,
         onPublish: () -> Boolean = { true },
         onDelete: () -> Unit = {},
+        onPrivateChange: (Boolean) -> Unit = {},
     ): @androidx.compose.runtime.Composable () -> Unit = {
         KnowledgeTheme {
             ArticleEditorContent(
                 state = state,
                 loggedIn = loggedIn,
                 onTitleChange = {}, onBodyChange = {}, onTagsChange = {},
+                onPrivateChange = onPrivateChange,
                 onPublish = onPublish, onSaveNow = {}, onDiscard = onDelete, onBack = {},
             )
         }
@@ -96,7 +102,7 @@ class ArticleEditorTest {
     fun discardRequiresConfirmation() {
         var discarded = false
         compose.setContent(editor(valid, onDelete = { discarded = true }))
-        compose.onNodeWithText(text(R.string.editor_discard)).performClick()
+        compose.onNodeWithText(text(R.string.editor_discard)).performScrollTo().performClick()
         compose.onNodeWithText(text(R.string.editor_discard_confirm)).assertIsDisplayed()
         compose.runOnIdle { assertFalse(discarded) }
         compose.onNodeWithTag("confirm_discard").performClick()
@@ -110,8 +116,8 @@ class ArticleEditorTest {
                 valid.copy(publishError = "rate limited", draftLimitReached = true),
             ),
         )
-        compose.onNodeWithText("rate limited").assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.editor_draft_limit)).assertIsDisplayed()
+        compose.onNodeWithText("rate limited").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.editor_draft_limit)).performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -144,7 +150,7 @@ class ArticleEditorTest {
                 ArticleEditorContent(
                     state = DraftEditorState(itemId = "item-1", loadError = "network down"),
                     loggedIn = true,
-                    onTitleChange = {}, onBodyChange = {}, onTagsChange = {},
+                    onTitleChange = {}, onBodyChange = {}, onTagsChange = {}, onPrivateChange = {},
                     onPublish = { false }, onSaveNow = {}, onDiscard = {}, onBack = {},
                     onRetryLoad = { retried = true },
                 )
@@ -153,6 +159,63 @@ class ArticleEditorTest {
         compose.onNodeWithText("network down").assertIsDisplayed()
         compose.onNodeWithText(text(R.string.retry)).performClick()
         compose.runOnIdle { assertTrue(retried) }
+    }
+
+    @Test
+    fun markdownToolbarInsertsFormattingIntoTheBody() {
+        compose.setContent(editor(DraftEditorState(localId = "local")))
+        compose.onNodeWithTag("format_bold").performClick()
+        compose.onNodeWithTag("draft_body").assertTextContains("**text**")
+    }
+
+    @Test
+    fun newArticlesCanChooseLimitedSharing() {
+        var isPrivate: Boolean? = null
+        compose.setContent(
+            editor(
+                DraftEditorState(localId = "local", title = "T", tagsText = "tag"),
+                onPrivateChange = { isPrivate = it },
+            ),
+        )
+        compose.onNodeWithTag("visibility_switch").assertIsEnabled().performClick()
+        compose.runOnIdle { assertEquals(true, isPrivate) }
+        compose.onNodeWithText(text(R.string.editor_visibility_public_hint)).assertIsDisplayed()
+    }
+
+    @Test
+    fun publicPublishedArticleCannotReturnToLimitedSharing() {
+        compose.setContent(
+            editor(
+                DraftEditorState(
+                    itemId = "item-1",
+                    title = "T",
+                    body = "B",
+                    tagsText = "tag",
+                    private = false,
+                    originalPrivate = false,
+                ),
+            ),
+        )
+        compose.onNodeWithTag("visibility_switch").assertIsNotEnabled()
+        compose.onNodeWithText(text(R.string.editor_visibility_locked)).assertIsDisplayed()
+    }
+
+    @Test
+    fun limitedPublishedArticleCanBeMadePublic() {
+        compose.setContent(
+            editor(
+                DraftEditorState(
+                    itemId = "item-1",
+                    title = "T",
+                    body = "B",
+                    tagsText = "tag",
+                    private = true,
+                    originalPrivate = true,
+                ),
+            ),
+        )
+        compose.onNodeWithTag("visibility_switch").assertIsEnabled()
+        compose.onNodeWithText(text(R.string.editor_visibility_private_hint)).assertIsDisplayed()
     }
 }
 
