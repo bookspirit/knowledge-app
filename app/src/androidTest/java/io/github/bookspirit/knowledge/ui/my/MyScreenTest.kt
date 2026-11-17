@@ -1,18 +1,18 @@
 package io.github.bookspirit.knowledge.ui.my
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.assertCountEquals
-import io.github.bookspirit.knowledge.ui.createDeviceComposeRule
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.compose.ui.test.onAllNodesWithText
 import io.github.bookspirit.knowledge.R
 import io.github.bookspirit.knowledge.data.ThemeMode
 import io.github.bookspirit.knowledge.ui.common.PreviewData
+import io.github.bookspirit.knowledge.ui.createDeviceComposeRule
 import io.github.bookspirit.knowledge.ui.theme.KnowledgeTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -32,14 +32,15 @@ class MyScreenTest {
         var aboutClicked = false
         compose.setContent {
             KnowledgeTheme {
-                MyContent(null, { loginClicked = true }, {}, {}, {}, { settingsClicked = true }, { aboutClicked = true }, {})
+                MyContent(null, { loginClicked = true }, {}, { settingsClicked = true }, { aboutClicked = true }, {})
             }
         }
         compose.onNodeWithText(text(R.string.my_guest_login)).performClick()
-        compose.onNodeWithText(text(R.string.my_tab_settings)).performClick()
+        compose.onNodeWithTag("settings_entry").performClick()
         compose.onNodeWithText(text(R.string.settings_about)).performClick()
         compose.onAllNodesWithText(text(R.string.logout)).assertCountEquals(0)
         compose.onAllNodesWithText(text(R.string.my_tab_posts)).assertCountEquals(0)
+        compose.onAllNodesWithText(text(R.string.my_tab_stocks)).assertCountEquals(0)
         compose.onAllNodesWithText(text(R.string.my_followed_tags)).assertCountEquals(0)
         compose.onAllNodesWithText(text(R.string.settings_theme)).assertCountEquals(0)
         compose.onAllNodesWithText(text(R.string.settings_text_size)).assertCountEquals(0)
@@ -53,28 +54,39 @@ class MyScreenTest {
     @Test
     fun signedInUserHasProfileAndFeatureActions() {
         var profileClicked = false
-        var postsClicked = false
-        var stocksClicked = false
         var tagsClicked = false
         var logoutClicked = false
         compose.setContent {
             KnowledgeTheme {
-                MyContent(PreviewData.user, {}, { profileClicked = true }, { postsClicked = true }, { stocksClicked = true }, {}, {}, { logoutClicked = true }, onFollowedTagsClick = { tagsClicked = true })
+                MyContent(
+                    PreviewData.user, {}, { profileClicked = true }, {}, {}, { logoutClicked = true },
+                    onFollowedTagsClick = { tagsClicked = true },
+                )
             }
         }
         compose.onNodeWithText("@${PreviewData.user.id}").performClick()
-        compose.onNodeWithText(text(R.string.my_tab_posts)).performClick()
-        compose.onNodeWithText(text(R.string.my_tab_stocks)).performClick()
         compose.onNodeWithText(text(R.string.my_followed_tags)).performClick()
         compose.onNodeWithText(text(R.string.logout)).performClick()
         compose.onAllNodesWithText(text(R.string.my_guest_login)).assertCountEquals(0)
+        compose.onAllNodesWithText(text(R.string.my_tab_posts)).assertCountEquals(0)
+        compose.onAllNodesWithText(text(R.string.my_tab_stocks)).assertCountEquals(0)
         compose.runOnIdle {
             assertTrue(profileClicked)
-            assertTrue(postsClicked)
-            assertTrue(stocksClicked)
             assertTrue(tagsClicked)
             assertTrue(logoutClicked)
         }
+    }
+
+    @Test
+    fun settingsIconSitsInTheTopBarAndAboutDoesNotLookNavigable() {
+        var settingsClicked = false
+        compose.setContent {
+            KnowledgeTheme { MyContent(PreviewData.user, {}, {}, { settingsClicked = true }, {}, {}) }
+        }
+        compose.onNodeWithContentDescription(text(R.string.my_tab_settings)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(text(R.string.my_tab_settings)).performClick()
+        compose.onNodeWithText(text(R.string.my_profile_hint)).assertIsDisplayed()
+        compose.runOnIdle { assertTrue(settingsClicked) }
     }
 
     @Test
@@ -104,7 +116,7 @@ class MyScreenTest {
         var wentBack = false
         compose.setContent {
             KnowledgeTheme {
-                MyContent(null, {}, {}, {}, {}, {}, {}, {}, onBack = { wentBack = true })
+                MyContent(null, {}, {}, {}, {}, {}, onBack = { wentBack = true })
             }
         }
         compose.onNodeWithContentDescription(text(R.string.back)).performClick()

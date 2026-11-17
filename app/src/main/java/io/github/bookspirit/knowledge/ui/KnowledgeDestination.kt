@@ -10,7 +10,6 @@ enum class KnowledgeDestination(val route: String) {
     OfflineArticles("offlineArticles"),
     Drafts("drafts"),
     Editor("editor?draftId={draftId}"),
-    MyArticles("myArticles?tab={tab}"),
     Connections("connections?userId={userId}&kind={kind}"),
     Search("search?query={query}"),
     Detail("detail?itemId={itemId}"),

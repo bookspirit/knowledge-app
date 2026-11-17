@@ -17,7 +17,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -27,8 +26,6 @@ import io.github.bookspirit.knowledge.ui.KnowledgeDestination
 import io.github.bookspirit.knowledge.ui.detail.DetailScreen
 import io.github.bookspirit.knowledge.ui.home.HomeScreen
 import io.github.bookspirit.knowledge.ui.my.MyScreen
-import io.github.bookspirit.knowledge.ui.my.MyArticlesScreen
-import io.github.bookspirit.knowledge.ui.my.MyViewModel
 import io.github.bookspirit.knowledge.ui.my.SettingsScreen
 import io.github.bookspirit.knowledge.ui.my.ReadingHistoryScreen
 import io.github.bookspirit.knowledge.ui.my.OfflineArticlesScreen
@@ -156,22 +153,6 @@ fun KnowledgeApp(externalArticle: ExternalArticleRequest? = null) {
                     navController = navController,
                     userId = entry.arguments?.getString("userId").orEmpty(),
                     kind = ConnectionKind.fromRoute(entry.arguments?.getString("kind").orEmpty()),
-                )
-            }
-            composable(
-                route = KnowledgeDestination.MyArticles.route,
-                arguments = listOf(navArgument("tab") {
-                    type = NavType.IntType
-                    defaultValue = 0
-                }),
-            ) { entry ->
-                val myEntry = androidx.compose.runtime.remember(entry) {
-                    navController.getBackStackEntry(KnowledgeDestination.My.route)
-                }
-                MyArticlesScreen(
-                    navController = navController,
-                    initialTab = entry.arguments?.getInt("tab") ?: 0,
-                    viewModel = viewModel<MyViewModel>(myEntry),
                 )
             }
             composable(

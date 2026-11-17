@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -46,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -89,8 +91,6 @@ fun MyScreen(
             onProfileClick = {
                 user?.let { navController.navigate("user?userId=${Uri.encode(it.id)}") }
             },
-            onPostsClick = { navController.navigate("myArticles?tab=0") },
-            onStocksClick = { navController.navigate("myArticles?tab=1") },
             onSettingsClick = { navController.navigate(KnowledgeDestination.Settings.route) },
             onAboutClick = { showAbout = true },
             onLogoutClick = { showLogoutConfirm = true },
@@ -154,8 +154,6 @@ fun MyContent(
     user: QiitaUser?,
     onLogin: () -> Unit,
     onProfileClick: () -> Unit,
-    onPostsClick: () -> Unit,
-    onStocksClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onAboutClick: () -> Unit,
     onLogoutClick: () -> Unit,
@@ -167,14 +165,23 @@ fun MyContent(
     onDraftsClick: () -> Unit = {},
 ) {
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
-        KnowledgeTopBar(title = stringResource(R.string.nav_my), onBack = onBack)
+        KnowledgeTopBar(
+            title = stringResource(R.string.nav_my),
+            onBack = onBack,
+            actions = {
+                IconButton(onClick = onSettingsClick, modifier = Modifier.testTag("settings_entry")) {
+                    Icon(
+                        Icons.Filled.Settings,
+                        contentDescription = stringResource(R.string.my_tab_settings),
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            },
+        )
         MyManagementContent(
             user = user,
             onLogin = onLogin,
             onProfileClick = onProfileClick,
-            onPostsClick = onPostsClick,
-            onStocksClick = onStocksClick,
-            onSettingsClick = onSettingsClick,
             onAboutClick = onAboutClick,
             onLogoutClick = onLogoutClick,
             onFollowedTagsClick = onFollowedTagsClick,
@@ -192,9 +199,6 @@ private fun MyManagementContent(
     user: QiitaUser?,
     onLogin: () -> Unit,
     onProfileClick: () -> Unit,
-    onPostsClick: () -> Unit,
-    onStocksClick: () -> Unit,
-    onSettingsClick: () -> Unit,
     onAboutClick: () -> Unit,
     onLogoutClick: () -> Unit,
     onFollowedTagsClick: () -> Unit,
@@ -238,6 +242,11 @@ private fun MyManagementContent(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                         )
+                        Text(
+                            text = stringResource(R.string.my_profile_hint),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                        )
                     }
                 }
                 Icon(
@@ -264,10 +273,6 @@ private fun MyManagementContent(
                 ManagementRow(Icons.Filled.List, stringResource(R.string.drafts_title), onDraftsClick)
                 HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
                 if (user != null) {
-                    ManagementRow(Icons.AutoMirrored.Filled.List, stringResource(R.string.my_tab_posts), onPostsClick)
-                    HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
-                    ManagementRow(Icons.Filled.Star, stringResource(R.string.my_tab_stocks), onStocksClick)
-                    HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
                     ManagementRow(Icons.Filled.Star, stringResource(R.string.my_followed_tags), onFollowedTagsClick)
                     HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
                 }
@@ -275,9 +280,12 @@ private fun MyManagementContent(
                 HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
                 ManagementRow(Icons.Filled.Star, stringResource(R.string.offline_articles), onOfflineArticlesClick)
                 HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
-                ManagementRow(Icons.Filled.Settings, stringResource(R.string.my_tab_settings), onSettingsClick)
-                HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
-                ManagementRow(Icons.Filled.Info, stringResource(R.string.settings_about), onAboutClick)
+                ManagementRow(
+                    Icons.Filled.Info,
+                    stringResource(R.string.settings_about),
+                    onAboutClick,
+                    showChevron = false,
+                )
                 if (user != null) {
                     HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
                     ManagementRow(
@@ -285,6 +293,7 @@ private fun MyManagementContent(
                         stringResource(R.string.logout),
                         onLogoutClick,
                         destructive = true,
+                        showChevron = false,
                     )
                 }
             }
@@ -298,19 +307,22 @@ private fun ManagementRow(
     title: String,
     onClick: () -> Unit,
     destructive: Boolean = false,
+    showChevron: Boolean = true,
 ) {
     val tint = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
     Row(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
-        Text(title, color = tint, modifier = Modifier.weight(1f).padding(horizontal = 16.dp))
-        Icon(
-            Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+        Text(title, color = tint, modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
+        if (showChevron) {
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -318,7 +330,7 @@ private fun ManagementRow(
 @Composable
 private fun MyContentPreview() {
     KnowledgeTheme {
-        MyContent(PreviewData.user, {}, {}, {}, {}, {}, {}, {})
+        MyContent(PreviewData.user, {}, {}, {}, {}, {})
     }
 }
 
@@ -326,6 +338,6 @@ private fun MyContentPreview() {
 @Composable
 private fun GuestContentPreview() {
     KnowledgeTheme {
-        MyContent(null, {}, {}, {}, {}, {}, {}, {})
+        MyContent(null, {}, {}, {}, {}, {})
     }
 }

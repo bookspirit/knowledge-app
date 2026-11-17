@@ -212,6 +212,7 @@
     <string name="offline_size_mib">%1$s MiB</string>
     <string name="offline_cannot_open">此离线副本暂时无法打开，请联网后重试</string>
     <string name="my_profile_stats">%1$d 篇文章 · %2$d 关注者</string>
+    <string name="my_profile_hint">主页内含文章与收藏，点击查看</string>
     <string name="my_guest_message">登录后可点赞、收藏、评论和关注作者。未登录也可以浏览全部公开文章。</string>
     <string name="login">登录 Qiita</string>
     <string name="logout">退出登录</string>

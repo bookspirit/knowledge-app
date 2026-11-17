@@ -26,7 +26,7 @@ class AppNavigationTest {
         compose.onAllNodesWithContentDescription(text(R.string.nav_home)).assertCountEquals(0)
         compose.onNodeWithTag("my_entry").performClick()
         compose.onNodeWithText(text(R.string.my_management)).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.my_tab_settings)).performClick()
+        compose.onNodeWithContentDescription(text(R.string.my_tab_settings)).performClick()
         compose.onNodeWithText(text(R.string.settings_theme)).assertIsDisplayed()
         compose.onNodeWithContentDescription(text(R.string.back)).performClick()
         compose.onNodeWithText(text(R.string.my_management)).assertIsDisplayed()
