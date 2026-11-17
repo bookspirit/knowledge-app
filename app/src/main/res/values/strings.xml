@@ -249,10 +249,6 @@
     <string name="theme_dark">深色</string>
     <string name="settings_text_size">正文字号</string>
     <string name="settings_clear_history">清除搜索历史</string>
-    <string name="settings_about">关于</string>
-    <string name="about_title">关于 Knowledge</string>
-    <string name="about_message">Knowledge 是一个使用 Qiita API v2 的非官方客户端。文章内容与版权归原作者所有。</string>
-    <string name="about_version">版本 %1$s</string>
 
     <string name="error_empty_token">请输入访问令牌</string>
     <string name="error_server">服务器暂时不可用，请稍后重试</string>

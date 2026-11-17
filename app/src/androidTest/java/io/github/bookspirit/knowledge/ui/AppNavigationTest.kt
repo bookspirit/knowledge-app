@@ -8,7 +8,11 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.bookspirit.knowledge.ExternalArticleRequest
 import io.github.bookspirit.knowledge.KnowledgeApp
@@ -28,14 +32,27 @@ class AppNavigationTest {
     }
 
     @Test
-    fun avatarOpensAccountDrawerAndCloseDismissesIt() {
+    fun avatarOpensAccountDrawerAndBackDismissesIt() {
         compose.setContent { KnowledgeTheme { KnowledgeApp() } }
         compose.onNodeWithText(text(R.string.feed_latest)).assertIsDisplayed()
         openDrawer()
         compose.onNodeWithText(text(R.string.my_write_article)).assertIsDisplayed()
-        compose.onNodeWithTag("close_account").performClick()
+        compose.onRoot().performTouchInput {
+            swipeLeft(startX = width * 0.5f, endX = 1f, durationMillis = 300)
+        }
+        compose.waitForIdle()
         compose.onNodeWithText(text(R.string.my_write_article)).assertIsNotDisplayed()
         compose.onNodeWithTag("my_entry").assertIsDisplayed()
+    }
+
+    @Test
+    fun leftEdgeSwipeOpensTheAccountDrawer() {
+        compose.setContent { KnowledgeTheme { KnowledgeApp() } }
+        compose.onRoot().performTouchInput {
+            swipeRight(startX = 1f, endX = width * 0.6f, durationMillis = 300)
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("settings_entry").assertIsDisplayed()
     }
 
     @Test

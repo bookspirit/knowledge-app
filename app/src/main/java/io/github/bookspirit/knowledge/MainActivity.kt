@@ -8,8 +8,15 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
@@ -23,6 +30,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -94,6 +103,44 @@ class MainActivity : ComponentActivity() {
 
 data class ExternalArticleRequest(val sequence: Long, val article: QiitaArticleLink)
 
+/**
+ * Opens the account drawer when the user swipes right starting from the left edge.
+ * Material's modal drawer only handles gestures while it is open, so closed-drawer
+ * edge swipes need their own detector. Child scrollables keep priority on other drags.
+ */
+@Composable
+private fun EdgeSwipeToOpen(
+    enabled: Boolean,
+    onOpen: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .pointerInput(enabled) {
+                if (!enabled) return@pointerInput
+                val edge = 24.dp.toPx()
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    if (down.position.x > edge) return@awaitEachGesture
+                    var shouldOpen = false
+                    val change = awaitHorizontalTouchSlopOrCancellation(down.id) { change, overSlop ->
+                        if (overSlop > 0f) {
+                            shouldOpen = true
+                            change.consume()
+                        }
+                    }
+                    if (shouldOpen && change != null) {
+                        onOpen()
+                        waitForUpOrCancellation()
+                    }
+                }
+            },
+    ) {
+        content()
+    }
+}
+
 @Composable
 fun KnowledgeApp(externalArticle: ExternalArticleRequest? = null) {
     val navController = rememberNavController()
@@ -117,9 +164,8 @@ fun KnowledgeApp(externalArticle: ExternalArticleRequest? = null) {
             drawerState = drawerState,
             gesturesEnabled = drawerState.isOpen,
             drawerContent = {
-                ModalDrawerSheet {
+                ModalDrawerSheet(modifier = Modifier.width(300.dp)) {
                     MyScreen(
-                        onClose = { scope.launch { drawerState.close() } },
                         onOpenRoute = { route ->
                             scope.launch { drawerState.close() }
                             navController.navigate(route) { launchSingleTop = true }
@@ -128,121 +174,126 @@ fun KnowledgeApp(externalArticle: ExternalArticleRequest? = null) {
                 }
             },
         ) {
-            Scaffold(
-                contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            ) { innerPadding ->
-                NavHost(
-                    navController = navController,
-                    startDestination = KnowledgeDestination.Home.route,
-                    modifier = Modifier.padding(innerPadding),
-                ) {
-                    composable(KnowledgeDestination.Home.route) {
-                        HomeScreen(navController)
-                    }
-                    composable(KnowledgeDestination.Settings.route) {
-                        SettingsScreen(navController)
-                    }
-                    composable(KnowledgeDestination.FollowedTags.route) {
-                        FollowedTagsScreen(navController)
-                    }
-                    composable(KnowledgeDestination.ReadingHistory.route) {
-                        ReadingHistoryScreen(navController)
-                    }
-                    composable(KnowledgeDestination.OfflineArticles.route) {
-                        OfflineArticlesScreen(navController)
-                    }
-                    composable(KnowledgeDestination.Drafts.route) {
-                        DraftsScreen(navController)
-                    }
-                    composable(
-                        route = KnowledgeDestination.Editor.route,
-                        arguments = listOf(
-                            navArgument("draftId") {
+            EdgeSwipeToOpen(
+                enabled = !drawerState.isOpen,
+                onOpen = openAccount,
+            ) {
+                Scaffold(
+                    contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                ) { innerPadding ->
+                    NavHost(
+                        navController = navController,
+                        startDestination = KnowledgeDestination.Home.route,
+                        modifier = Modifier.padding(innerPadding),
+                    ) {
+                        composable(KnowledgeDestination.Home.route) {
+                            HomeScreen(navController)
+                        }
+                        composable(KnowledgeDestination.Settings.route) {
+                            SettingsScreen(navController)
+                        }
+                        composable(KnowledgeDestination.FollowedTags.route) {
+                            FollowedTagsScreen(navController)
+                        }
+                        composable(KnowledgeDestination.ReadingHistory.route) {
+                            ReadingHistoryScreen(navController)
+                        }
+                        composable(KnowledgeDestination.OfflineArticles.route) {
+                            OfflineArticlesScreen(navController)
+                        }
+                        composable(KnowledgeDestination.Drafts.route) {
+                            DraftsScreen(navController)
+                        }
+                        composable(
+                            route = KnowledgeDestination.Editor.route,
+                            arguments = listOf(
+                                navArgument("draftId") {
+                                    type = NavType.StringType
+                                    defaultValue = ""
+                                },
+                                navArgument("itemId") {
+                                    type = NavType.StringType
+                                    defaultValue = ""
+                                },
+                            ),
+                        ) { entry ->
+                            ArticleEditorScreen(
+                                navController = navController,
+                                draftId = entry.arguments?.getString("draftId").orEmpty(),
+                                itemId = entry.arguments?.getString("itemId").orEmpty(),
+                            )
+                        }
+                        composable(
+                            route = KnowledgeDestination.MyContent.route,
+                            arguments = listOf(navArgument("kind") {
                                 type = NavType.StringType
-                                defaultValue = ""
-                            },
-                            navArgument("itemId") {
-                                type = NavType.StringType
-                                defaultValue = ""
-                            },
-                        ),
-                    ) { entry ->
-                        ArticleEditorScreen(
-                            navController = navController,
-                            draftId = entry.arguments?.getString("draftId").orEmpty(),
-                            itemId = entry.arguments?.getString("itemId").orEmpty(),
-                        )
-                    }
-                    composable(
-                        route = KnowledgeDestination.MyContent.route,
-                        arguments = listOf(navArgument("kind") {
-                            type = NavType.StringType
-                            defaultValue = "articles"
-                        }),
-                    ) { entry ->
-                        MyArticlesScreen(
-                            navController = navController,
-                            stocks = entry.arguments?.getString("kind") == "stocks",
-                        )
-                    }
-                    composable(
-                        route = KnowledgeDestination.Tag.route,
-                        arguments = listOf(navArgument("tagId") { type = NavType.StringType }),
-                    ) { entry ->
-                        TagScreen(navController, tagId = entry.arguments?.getString("tagId").orEmpty())
-                    }
-                    composable(
-                        route = KnowledgeDestination.Connections.route,
-                        arguments = listOf(
-                            navArgument("userId") { type = NavType.StringType },
-                            navArgument("kind") { type = NavType.StringType },
-                        ),
-                    ) { entry ->
-                        ConnectionsScreen(
-                            navController = navController,
-                            userId = entry.arguments?.getString("userId").orEmpty(),
-                            kind = ConnectionKind.fromRoute(entry.arguments?.getString("kind").orEmpty()),
-                        )
-                    }
-                    composable(
-                        route = KnowledgeDestination.Search.route,
-                        arguments = listOf(
-                            navArgument("query") {
-                                type = NavType.StringType
-                                defaultValue = ""
-                            },
-                        ),
-                    ) { entry ->
-                        SearchScreen(
-                            navController = navController,
-                            initialQuery = entry.arguments?.getString("query").orEmpty(),
-                        )
-                    }
-                    composable(
-                        route = KnowledgeDestination.Detail.route,
-                        arguments = listOf(
-                            navArgument("itemId") {
-                                type = NavType.StringType
-                            },
-                        ),
-                    ) { entry ->
-                        DetailScreen(
-                            navController = navController,
-                            itemId = entry.arguments?.getString("itemId").orEmpty(),
-                        )
-                    }
-                    composable(
-                        route = KnowledgeDestination.User.route,
-                        arguments = listOf(
-                            navArgument("userId") {
-                                type = NavType.StringType
-                            },
-                        ),
-                    ) { entry ->
-                        UserScreen(
-                            navController = navController,
-                            userId = entry.arguments?.getString("userId").orEmpty(),
-                        )
+                                defaultValue = "articles"
+                            }),
+                        ) { entry ->
+                            MyArticlesScreen(
+                                navController = navController,
+                                stocks = entry.arguments?.getString("kind") == "stocks",
+                            )
+                        }
+                        composable(
+                            route = KnowledgeDestination.Tag.route,
+                            arguments = listOf(navArgument("tagId") { type = NavType.StringType }),
+                        ) { entry ->
+                            TagScreen(navController, tagId = entry.arguments?.getString("tagId").orEmpty())
+                        }
+                        composable(
+                            route = KnowledgeDestination.Connections.route,
+                            arguments = listOf(
+                                navArgument("userId") { type = NavType.StringType },
+                                navArgument("kind") { type = NavType.StringType },
+                            ),
+                        ) { entry ->
+                            ConnectionsScreen(
+                                navController = navController,
+                                userId = entry.arguments?.getString("userId").orEmpty(),
+                                kind = ConnectionKind.fromRoute(entry.arguments?.getString("kind").orEmpty()),
+                            )
+                        }
+                        composable(
+                            route = KnowledgeDestination.Search.route,
+                            arguments = listOf(
+                                navArgument("query") {
+                                    type = NavType.StringType
+                                    defaultValue = ""
+                                },
+                            ),
+                        ) { entry ->
+                            SearchScreen(
+                                navController = navController,
+                                initialQuery = entry.arguments?.getString("query").orEmpty(),
+                            )
+                        }
+                        composable(
+                            route = KnowledgeDestination.Detail.route,
+                            arguments = listOf(
+                                navArgument("itemId") {
+                                    type = NavType.StringType
+                                },
+                            ),
+                        ) { entry ->
+                            DetailScreen(
+                                navController = navController,
+                                itemId = entry.arguments?.getString("itemId").orEmpty(),
+                            )
+                        }
+                        composable(
+                            route = KnowledgeDestination.User.route,
+                            arguments = listOf(
+                                navArgument("userId") {
+                                    type = NavType.StringType
+                                },
+                            ),
+                        ) { entry ->
+                            UserScreen(
+                                navController = navController,
+                                userId = entry.arguments?.getString("userId").orEmpty(),
+                            )
+                        }
                     }
                 }
             }

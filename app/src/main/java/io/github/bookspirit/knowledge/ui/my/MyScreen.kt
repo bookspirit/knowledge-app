@@ -1,6 +1,5 @@
 ﻿package io.github.bookspirit.knowledge.ui.my
 
-import android.content.res.Resources
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,9 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
@@ -48,6 +45,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -67,7 +65,6 @@ import io.github.bookspirit.knowledge.ui.theme.KnowledgeTheme
  */
 @Composable
 fun MyScreen(
-    onClose: () -> Unit,
     onOpenRoute: (String) -> Unit,
     viewModel: MyViewModel = viewModel(),
 ) {
@@ -75,7 +72,6 @@ fun MyScreen(
     val login by viewModel.login.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     var showLogoutConfirm by rememberSaveable { mutableStateOf(false) }
-    var showAbout by rememberSaveable { mutableStateOf(false) }
     val user = (session as? SessionState.LoggedIn)?.user
 
     LaunchedEffect(viewModel) {
@@ -99,9 +95,7 @@ fun MyScreen(
                 user?.let { onOpenRoute("connections?userId=${android.net.Uri.encode(it.id)}&kind=followees") }
             },
             onSettingsClick = { onOpenRoute("settings") },
-            onAboutClick = { showAbout = true },
             onLogoutClick = { showLogoutConfirm = true },
-            onClose = onClose,
             onReadingHistoryClick = { onOpenRoute("readingHistory") },
             onOfflineArticlesClick = { onOpenRoute("offlineArticles") },
             onCreateClick = { onOpenRoute("editor?draftId=") },
@@ -134,25 +128,6 @@ fun MyScreen(
             },
         )
     }
-    if (showAbout) {
-        AlertDialog(
-            onDismissRequest = { showAbout = false },
-            title = { Text(stringResource(R.string.about_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.about_message))
-                    Text(
-                        text = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showAbout = false }) { Text(stringResource(R.string.close)) }
-            },
-        )
-    }
 }
 
 @Composable
@@ -165,19 +140,14 @@ fun MyContent(
     onFollowersClick: () -> Unit,
     onFolloweesClick: () -> Unit,
     onSettingsClick: () -> Unit,
-    onAboutClick: () -> Unit,
     onLogoutClick: () -> Unit,
-    onClose: () -> Unit = {},
     onReadingHistoryClick: () -> Unit = {},
     onOfflineArticlesClick: () -> Unit = {},
     onCreateClick: () -> Unit = {},
     onDraftsClick: () -> Unit = {},
 ) {
     Column(Modifier.fillMaxSize()) {
-        DrawerHeader(
-            onSettingsClick = onSettingsClick,
-            onClose = onClose,
-        )
+        DrawerHeader(onSettingsClick = onSettingsClick)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             AccountBlock(
                 user = user,
@@ -205,42 +175,29 @@ fun MyContent(
             FeatureRow(Icons.AutoMirrored.Filled.List, stringResource(R.string.reading_history), onReadingHistoryClick)
             FlatDivider()
             FeatureRow(Icons.Filled.Star, stringResource(R.string.offline_articles), onOfflineArticlesClick)
-            FlatDivider()
-            FeatureRow(
-                icon = Icons.Filled.Info,
-                title = stringResource(R.string.settings_about),
-                onClick = onAboutClick,
-                showChevron = false,
-            )
-            FlatDivider()
             Spacer(Modifier.height(12.dp))
         }
+        Text(
+            text = "${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME}",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.End,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+        )
     }
 }
 
 @Composable
-private fun DrawerHeader(onSettingsClick: () -> Unit, onClose: () -> Unit) {
+private fun DrawerHeader(onSettingsClick: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp, top = 8.dp),
+        horizontalArrangement = Arrangement.End,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = stringResource(R.string.nav_my),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.weight(1f),
-        )
         IconButton(onClick = onSettingsClick, modifier = Modifier.testTag("settings_entry")) {
             Icon(
                 Icons.Filled.Settings,
                 contentDescription = stringResource(R.string.my_tab_settings),
-                modifier = Modifier.size(20.dp),
-            )
-        }
-        IconButton(onClick = onClose, modifier = Modifier.testTag("close_account")) {
-            Icon(
-                Icons.Filled.Close,
-                contentDescription = stringResource(R.string.close),
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -307,10 +264,12 @@ private fun AccountBlock(
 
         if (user != null) {
             Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                InlineStat(user.itemsCount, stringResource(R.string.stat_posts), onPostsClick)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 InlineStat(user.followersCount, stringResource(R.string.stat_followers), onFollowersClick)
+                Spacer(Modifier.width(12.dp))
                 InlineStat(user.followeesCount, stringResource(R.string.stat_followees), onFolloweesClick)
+                Spacer(Modifier.weight(1f))
+                InlineStat(user.itemsCount, stringResource(R.string.stat_posts), onPostsClick)
             }
         }
     }
@@ -409,7 +368,11 @@ private fun FlatDivider() {
 @Composable
 private fun MyContentPreview() {
     KnowledgeTheme {
-        MyContent(PreviewData.user, {}, {}, {}, {}, {}, {}, {}, {}, {})
+        MyContent(
+            user = PreviewData.user,
+            onLogin = {}, onPostsClick = {}, onStocksClick = {}, onFollowedTagsClick = {},
+            onFollowersClick = {}, onFolloweesClick = {}, onSettingsClick = {}, onLogoutClick = {},
+        )
     }
 }
 
@@ -417,6 +380,10 @@ private fun MyContentPreview() {
 @Composable
 private fun GuestContentPreview() {
     KnowledgeTheme {
-        MyContent(null, {}, {}, {}, {}, {}, {}, {}, {}, {})
+        MyContent(
+            user = null,
+            onLogin = {}, onPostsClick = {}, onStocksClick = {}, onFollowedTagsClick = {},
+            onFollowersClick = {}, onFolloweesClick = {}, onSettingsClick = {}, onLogoutClick = {},
+        )
     }
 }

@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
+import io.github.bookspirit.knowledge.BuildConfig
 import io.github.bookspirit.knowledge.R
 import io.github.bookspirit.knowledge.data.ThemeMode
 import io.github.bookspirit.knowledge.ui.common.PreviewData
@@ -30,7 +31,6 @@ class MyScreenTest {
     fun guestSeesOnlyTheAvatarHintAndGeneralFeatures() {
         var loginClicked = false
         var settingsClicked = false
-        var aboutClicked = false
         compose.setContent {
             KnowledgeTheme {
                 MyContent(
@@ -38,15 +38,14 @@ class MyScreenTest {
                     { loginClicked = true },
                     {}, {}, {}, {}, {},
                     { settingsClicked = true },
-                    { aboutClicked = true },
                     {},
                 )
             }
         }
         compose.onNodeWithText(text(R.string.my_guest_login)).performClick()
         compose.onNodeWithTag("settings_entry").performClick()
-        compose.onNodeWithText(text(R.string.settings_about)).performClick()
         compose.onNodeWithText(text(R.string.my_write_article)).assertIsDisplayed()
+        compose.onNodeWithText("${text(R.string.app_name)} ${BuildConfig.VERSION_NAME}").assertIsDisplayed()
         // No separate "sign in" button and no extra welcome copy.
         compose.onAllNodesWithText(text(R.string.login)).assertCountEquals(0)
         compose.onAllNodesWithText(text(R.string.my_tab_posts)).assertCountEquals(0)
@@ -56,7 +55,6 @@ class MyScreenTest {
         compose.runOnIdle {
             assertTrue(loginClicked)
             assertTrue(settingsClicked)
-            assertTrue(aboutClicked)
         }
     }
 
@@ -107,7 +105,7 @@ class MyScreenTest {
     fun logoutIsAnIconInsideTheAccountHeader() {
         var logout = false
         compose.setContent {
-            KnowledgeTheme { MyContent(PreviewData.user, {}, {}, {}, {}, {}, {}, {}, {}, { logout = true }) }
+            KnowledgeTheme { MyContent(PreviewData.user, {}, {}, {}, {}, {}, {}, {}, { logout = true }) }
         }
         compose.onNodeWithTag("logout_action").performClick()
         compose.onNodeWithContentDescription(text(R.string.logout)).assertIsDisplayed()
@@ -115,13 +113,13 @@ class MyScreenTest {
     }
 
     @Test
-    fun closeButtonDismissesTheDrawer() {
-        var closed = false
+    fun drawerHeaderKeepsSettingsWithoutTitleOrCloseButton() {
         compose.setContent {
-            KnowledgeTheme { MyContent(null, {}, {}, {}, {}, {}, {}, {}, {}, {}, onClose = { closed = true }) }
+            KnowledgeTheme { MyContent(null, {}, {}, {}, {}, {}, {}, {}, {}) }
         }
-        compose.onNodeWithTag("close_account").performClick()
-        compose.runOnIdle { assertTrue(closed) }
+        compose.onNodeWithTag("settings_entry").assertIsDisplayed()
+        compose.onAllNodesWithText(text(R.string.nav_my)).assertCountEquals(0)
+        compose.onAllNodesWithTag("close_account").assertCountEquals(0)
     }
 
     @Test
@@ -138,7 +136,6 @@ class MyScreenTest {
         compose.onNodeWithText(text(R.string.font_standard)).assertIsSelected()
         compose.onNodeWithText(text(R.string.theme_dark)).performClick()
         compose.onNodeWithText(text(R.string.font_large)).performClick()
-        compose.onAllNodesWithText(text(R.string.settings_about)).assertCountEquals(0)
         compose.runOnIdle {
             assertEquals(ThemeMode.Dark, theme)
             assertEquals(1.15f, scale)

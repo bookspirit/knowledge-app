@@ -69,8 +69,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
@@ -416,7 +414,11 @@ internal fun OfflineSaveButton(article: QiitaItem?, state: DetailUiState, onClic
                     modifier = Modifier.size(20.dp),
                 )
             } else {
-                Text("↓", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { contentDescription = saveActionLabel })
+                Icon(
+                    imageVector = ImageVector.vectorResource(R.drawable.ic_download),
+                    contentDescription = saveActionLabel,
+                    modifier = Modifier.size(20.dp),
+                )
             }
         }
     }
