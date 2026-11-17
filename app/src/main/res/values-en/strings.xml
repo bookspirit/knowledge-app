@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Knowledge</string>
 
@@ -131,7 +131,6 @@
 
     <string name="my_guest_title">Welcome to Knowledge</string>
     <string name="my_guest_login">Tap your avatar to sign in</string>
-    <string name="my_management">Features</string>
     <string name="my_followed_tags">Followed tags</string>
     <string name="my_write_article">Write article</string>
     <string name="drafts_title">Drafts</string>

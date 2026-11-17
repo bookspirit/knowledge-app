@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
@@ -34,7 +32,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -67,8 +64,8 @@ import io.github.bookspirit.knowledge.ui.common.UserAvatar
 import io.github.bookspirit.knowledge.ui.theme.KnowledgeTheme
 
 /**
- * Single account page: profile, own content, and account features.
- * Own content lists stay on their own paged screen so the feature list is never buried.
+ * Account page. Uses the profile header from the user page, then a flat list:
+ * account-bound features directly under the header and account-independent ones last.
  */
 @Composable
 fun MyScreen(
@@ -93,7 +90,8 @@ fun MyScreen(
         MyContent(
             user = user,
             onLogin = viewModel::showLogin,
-            onContentClick = { tab -> navController.navigate("myContent?tab=$tab") },
+            onPostsClick = { navController.navigate("myArticles?kind=articles") },
+            onStocksClick = { navController.navigate("myArticles?kind=stocks") },
             onFollowersClick = {
                 user?.let { navController.navigate("connections?userId=${Uri.encode(it.id)}&kind=followers") }
             },
@@ -162,7 +160,8 @@ fun MyScreen(
 fun MyContent(
     user: QiitaUser?,
     onLogin: () -> Unit,
-    onContentClick: (Int) -> Unit,
+    onPostsClick: () -> Unit,
+    onStocksClick: () -> Unit,
     onFollowersClick: () -> Unit,
     onFolloweesClick: () -> Unit,
     onSettingsClick: () -> Unit,
@@ -189,157 +188,201 @@ fun MyContent(
                 }
             },
         )
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp)) {
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(
-                    modifier = Modifier.clickable { if (user == null) onLogin() else onContentClick(0) }
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    UserAvatar(user = user, size = 64.dp)
-                    Spacer(Modifier.width(14.dp))
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = user?.name?.takeIf { it.isNotBlank() } ?: user?.id
-                                ?: stringResource(R.string.my_guest_login),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = user?.let { "@${it.id}" } ?: stringResource(R.string.my_guest_title),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
-                }
-            }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            AccountHeader(
+                user = user,
+                onLogin = onLogin,
+                onFollowersClick = onFollowersClick,
+                onFolloweesClick = onFolloweesClick,
+                onLogoutClick = onLogoutClick,
+            )
 
             if (user != null) {
-                Spacer(Modifier.height(8.dp))
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                        StatEntry(user.itemsCount, stringResource(R.string.user_tab_posts), Modifier.weight(1f)) { onContentClick(0) }
-                        StatEntry(null, stringResource(R.string.user_tab_stocks), Modifier.weight(1f)) { onContentClick(1) }
-                        StatEntry(user.followersCount, stringResource(R.string.stat_followers), Modifier.weight(1f), onFollowersClick)
-                        StatEntry(user.followeesCount, stringResource(R.string.stat_followees), Modifier.weight(1f), onFolloweesClick)
-                    }
-                }
+                FlatDivider()
+                FeatureRow(
+                    icon = Icons.AutoMirrored.Filled.List,
+                    title = stringResource(R.string.my_tab_posts),
+                    count = user.itemsCount,
+                    onClick = onPostsClick,
+                )
+                FlatDivider()
+                FeatureRow(
+                    icon = Icons.Filled.Star,
+                    title = stringResource(R.string.my_tab_stocks),
+                    onClick = onStocksClick,
+                )
+                FlatDivider()
+                FeatureRow(
+                    icon = Icons.Filled.Star,
+                    title = stringResource(R.string.my_followed_tags),
+                    onClick = onFollowedTagsClick,
+                )
             }
 
-            Spacer(Modifier.height(20.dp))
-            Text(
-                text = stringResource(R.string.my_management),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 8.dp),
+            Spacer(Modifier.height(12.dp))
+            FlatDivider()
+
+            FeatureRow(Icons.Filled.Edit, stringResource(R.string.my_write_article), onClick = onCreateClick)
+            FlatDivider()
+            FeatureRow(Icons.Filled.List, stringResource(R.string.drafts_title), onClick = onDraftsClick)
+            FlatDivider()
+            FeatureRow(Icons.AutoMirrored.Filled.List, stringResource(R.string.reading_history), onClick = onReadingHistoryClick)
+            FlatDivider()
+            FeatureRow(Icons.Filled.Star, stringResource(R.string.offline_articles), onClick = onOfflineArticlesClick)
+            FlatDivider()
+            FeatureRow(
+                icon = Icons.Filled.Info,
+                title = stringResource(R.string.settings_about),
+                onClick = onAboutClick,
+                showChevron = false,
             )
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-            ) {
-                Column {
-                    ManagementRow(Icons.Filled.Edit, stringResource(R.string.my_write_article), onCreateClick)
-                    HorizontalDivider(modifier = Modifier.padding(start = 52.dp))
-                    ManagementRow(Icons.Filled.List, stringResource(R.string.drafts_title), onDraftsClick)
-                    HorizontalDivider(modifier = Modifier.padding(start = 52.dp))
-                    if (user != null) {
-                        ManagementRow(Icons.Filled.Star, stringResource(R.string.my_followed_tags), onFollowedTagsClick)
-                        HorizontalDivider(modifier = Modifier.padding(start = 52.dp))
-                    }
-                    ManagementRow(Icons.AutoMirrored.Filled.List, stringResource(R.string.reading_history), onReadingHistoryClick)
-                    HorizontalDivider(modifier = Modifier.padding(start = 52.dp))
-                    ManagementRow(Icons.Filled.Star, stringResource(R.string.offline_articles), onOfflineArticlesClick)
-                    HorizontalDivider(modifier = Modifier.padding(start = 52.dp))
-                    ManagementRow(
-                        Icons.Filled.Info,
-                        stringResource(R.string.settings_about),
-                        onAboutClick,
-                        showChevron = false,
+            FlatDivider()
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+}
+
+@Composable
+private fun AccountHeader(
+    user: QiitaUser?,
+    onLogin: () -> Unit,
+    onFollowersClick: () -> Unit,
+    onFolloweesClick: () -> Unit,
+    onLogoutClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(if (user == null) Modifier.clickable(onClick = onLogin) else Modifier)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            UserAvatar(user = user, size = 64.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = user?.name?.takeIf { it.isNotBlank() } ?: user?.id
+                        ?: stringResource(R.string.my_guest_login),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = user?.let { "@${it.id}" } ?: stringResource(R.string.my_guest_title),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (user != null) {
+                IconButton(onClick = onLogoutClick, modifier = Modifier.testTag("logout_action")) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ExitToApp,
+                        contentDescription = stringResource(R.string.logout),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
                     )
-                    if (user != null) {
-                        HorizontalDivider(modifier = Modifier.padding(start = 52.dp))
-                        ManagementRow(
-                            Icons.AutoMirrored.Filled.ExitToApp,
-                            stringResource(R.string.logout),
-                            onLogoutClick,
-                            destructive = true,
-                            showChevron = false,
-                        )
-                    }
                 }
+            } else {
+                TextButton(onClick = onLogin) { Text(stringResource(R.string.login)) }
+            }
+        }
+
+        if (!user?.description.isNullOrBlank()) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = user.description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+
+        if (user != null) {
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                HeaderStat(user.followersCount, stringResource(R.string.stat_followers), onFollowersClick)
+                HeaderStat(user.followeesCount, stringResource(R.string.stat_followees), onFolloweesClick)
             }
         }
     }
 }
 
 @Composable
-private fun StatEntry(value: Int?, label: String, modifier: Modifier, onClick: () -> Unit) {
-    Column(
-        modifier = modifier.clickable(onClick = onClick).padding(vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+private fun HeaderStat(value: Int, label: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.clickable(onClick = onClick).padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (value != null) {
-            Text(
-                text = value.toString(),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
+        Text(
+            text = value.toString(),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Spacer(Modifier.width(4.dp))
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
 
 @Composable
-private fun ManagementRow(
+private fun FeatureRow(
     icon: ImageVector,
     title: String,
     onClick: () -> Unit,
-    destructive: Boolean = false,
+    count: Int? = null,
     showChevron: Boolean = true,
 ) {
-    val tint = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
-        Text(title, color = tint, modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+        )
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+        )
+        if (count != null) {
+            Text(
+                text = count.toString(),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         if (showChevron) {
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = MaterialTheme.colorScheme.outline,
+                modifier = Modifier.size(18.dp),
             )
         }
     }
+}
+
+@Composable
+private fun FlatDivider() {
+    HorizontalDivider(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+    )
 }
 
 @Preview(showBackground = true)
 @Composable
 private fun MyContentPreview() {
     KnowledgeTheme {
-        MyContent(PreviewData.user, {}, {}, {}, {}, {}, {}, {})
+        MyContent(PreviewData.user, {}, {}, {}, {}, {}, {}, {}, {})
     }
 }
 
@@ -347,6 +390,6 @@ private fun MyContentPreview() {
 @Composable
 private fun GuestContentPreview() {
     KnowledgeTheme {
-        MyContent(null, {}, {}, {}, {}, {}, {}, {})
+        MyContent(null, {}, {}, {}, {}, {}, {}, {}, {})
     }
 }

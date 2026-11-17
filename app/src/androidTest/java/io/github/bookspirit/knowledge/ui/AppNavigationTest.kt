@@ -1,4 +1,4 @@
-package io.github.bookspirit.knowledge.ui
+﻿package io.github.bookspirit.knowledge.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertCountEquals
@@ -25,11 +25,11 @@ class AppNavigationTest {
         compose.setContent { KnowledgeTheme { KnowledgeApp() } }
         compose.onAllNodesWithContentDescription(text(R.string.nav_home)).assertCountEquals(0)
         compose.onNodeWithTag("my_entry").performClick()
-        compose.onNodeWithText(text(R.string.my_management)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.my_write_article)).assertIsDisplayed()
         compose.onNodeWithContentDescription(text(R.string.my_tab_settings)).performClick()
         compose.onNodeWithText(text(R.string.settings_theme)).assertIsDisplayed()
         compose.onNodeWithContentDescription(text(R.string.back)).performClick()
-        compose.onNodeWithText(text(R.string.my_management)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.my_write_article)).assertIsDisplayed()
         compose.onNodeWithContentDescription(text(R.string.back)).performClick()
         compose.onNodeWithTag("my_entry").assertIsDisplayed()
         compose.onNodeWithText(text(R.string.feed_latest)).assertIsDisplayed()
@@ -43,7 +43,7 @@ class AppNavigationTest {
         compose.onNodeWithText(text(R.string.reading_history)).performClick()
         compose.onNodeWithContentDescription(text(R.string.back)).assertIsDisplayed()
         compose.onNodeWithContentDescription(text(R.string.back)).performClick()
-        compose.onNodeWithText(text(R.string.my_management)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.my_write_article)).assertIsDisplayed()
     }
 
     @Test
@@ -53,7 +53,7 @@ class AppNavigationTest {
         compose.onNodeWithText(text(R.string.offline_articles)).performClick()
         compose.onNodeWithContentDescription(text(R.string.back)).assertIsDisplayed()
         compose.onNodeWithContentDescription(text(R.string.back)).performClick()
-        compose.onNodeWithText(text(R.string.my_management)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.my_write_article)).assertIsDisplayed()
     }
 
     @Test
