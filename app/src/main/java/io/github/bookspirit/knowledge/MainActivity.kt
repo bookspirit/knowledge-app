@@ -164,7 +164,7 @@ fun KnowledgeApp(externalArticle: ExternalArticleRequest? = null) {
             drawerState = drawerState,
             gesturesEnabled = drawerState.isOpen,
             drawerContent = {
-                ModalDrawerSheet(modifier = Modifier.width(300.dp)) {
+                ModalDrawerSheet(modifier = Modifier.width(330.dp)) {
                     MyScreen(
                         onOpenRoute = { route ->
                             scope.launch { drawerState.close() }
