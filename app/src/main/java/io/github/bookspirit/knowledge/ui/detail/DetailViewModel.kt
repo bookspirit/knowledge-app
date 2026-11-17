@@ -38,6 +38,8 @@ data class DetailUiState(
     val offlineSaved: Boolean = false,
     val offlinePending: Boolean = false,
     val offlineError: String = "",
+    val deleting: Boolean = false,
+    val deleteError: String = "",
 )
 
 class DetailViewModel(application: Application) : AndroidViewModel(application) {
@@ -79,6 +81,9 @@ class DetailViewModel(application: Application) : AndroidViewModel(application) 
 
     private val _commentPosted = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val commentPosted: SharedFlow<Unit> = _commentPosted.asSharedFlow()
+
+    private val _articleDeleted = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val articleDeleted: SharedFlow<Unit> = _articleDeleted.asSharedFlow()
 
     private var itemId: String = ""
     private var started = false
@@ -278,6 +283,49 @@ class DetailViewModel(application: Application) : AndroidViewModel(application) 
     fun loadMoreComments() = comments.loadMore()
 
     fun retryComments() = comments.retry()
+
+    /** Deletes the open article after the user confirms in the dialog. */
+    fun deleteArticle() {
+        val article = _state.value.article ?: return
+        if (_state.value.deleting) return
+        _state.update { it.copy(deleting = true, deleteError = "") }
+        viewModelScope.launch {
+            when (val result = repository.deleteItem(article.id)) {
+                is ApiResult.Success -> {
+                    container.offlineArticles.remove(article.id)
+                    _state.update { it.copy(deleting = false, deleteError = "") }
+                    _articleDeleted.emit(Unit)
+                }
+                is ApiResult.Failure -> {
+                    _state.update { it.copy(deleting = false, deleteError = result.message) }
+                    _messages.emit(result.message)
+                }
+            }
+        }
+    }
+
+    /** Silently reloads after returning from the editor so an updated article is shown. */
+    fun refreshAfterReturn() {
+        if (itemId.isBlank() || _state.value.article == null) return
+        viewModelScope.launch {
+            when (val result = repository.getItem(itemId)) {
+                is ApiResult.Success -> {
+                    repository.cacheItem(result.data)
+                    _state.update {
+                        it.copy(
+                            article = result.data,
+                            loading = false,
+                            refreshing = false,
+                            error = "",
+                            offlineCopy = false,
+                        )
+                    }
+                    checkStatus()
+                }
+                is ApiResult.Failure -> Unit
+            }
+        }
+    }
 
     private fun loadArticle() {
         viewModelScope.launch {

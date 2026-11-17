@@ -141,7 +141,9 @@
     <string name="drafts_delete_confirm">删除这份本机草稿？此操作无法撤销，且不会影响已发布的文章。</string>
     <string name="editor_title_new">写文章</string>
     <string name="editor_title_draft">编辑草稿</string>
+    <string name="editor_title_edit">编辑文章</string>
     <string name="editor_publish">发布</string>
+    <string name="editor_save">保存</string>
     <string name="editor_title_label">标题</string>
     <string name="editor_tags_label">标签（逗号分隔，最多 5 个）</string>
     <string name="editor_tags_hint">例如 Android, Compose</string>
@@ -159,6 +161,15 @@
     <string name="editor_publish_confirm_title">发布到 Qiita？</string>
     <string name="editor_publish_confirm_tags">标签：%1$s</string>
     <string name="editor_publish_confirm_body">发布后文章将公开可见，并占用你的 Qiita 发布配额。请确认内容与标签准确。</string>
+    <string name="editor_save_confirm_title">保存修改？</string>
+    <string name="editor_save_confirm_body">修改将立即更新 Qiita 上的已发布文章，保存失败时内容仍保留在此页面。</string>
+    <string name="editor_loading">正在读取文章…</string>
+    <string name="editor_remote_hint">正在编辑已发布文章，修改会在保存后直接更新到 Qiita。</string>
+    <string name="article_menu">文章操作</string>
+    <string name="article_edit">编辑文章</string>
+    <string name="article_delete">删除文章</string>
+    <string name="article_delete_confirm_title">删除这篇文章？</string>
+    <string name="article_delete_confirm_message">删除后无法恢复，文章将从 Qiita 和列表中移除。本机草稿不受影响。</string>
     <string name="editor_error_title_empty">请输入标题</string>
     <string name="editor_error_title_long">标题不能超过 255 个字符</string>
     <string name="editor_error_body_empty">请输入正文</string>

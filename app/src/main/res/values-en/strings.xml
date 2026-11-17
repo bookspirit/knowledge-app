@@ -141,7 +141,9 @@
     <string name="drafts_delete_confirm">Delete this local draft? This cannot be undone and does not affect published articles.</string>
     <string name="editor_title_new">Write article</string>
     <string name="editor_title_draft">Edit draft</string>
+    <string name="editor_title_edit">Edit article</string>
     <string name="editor_publish">Publish</string>
+    <string name="editor_save">Save</string>
     <string name="editor_title_label">Title</string>
     <string name="editor_tags_label">Tags (comma separated, up to 5)</string>
     <string name="editor_tags_hint">e.g. Android, Compose</string>
@@ -159,6 +161,15 @@
     <string name="editor_publish_confirm_title">Publish to Qiita?</string>
     <string name="editor_publish_confirm_tags">Tags: %1$s</string>
     <string name="editor_publish_confirm_body">The article will be public and consumes your Qiita posting allowance. Check the content and tags.</string>
+    <string name="editor_save_confirm_title">Save changes?</string>
+    <string name="editor_save_confirm_body">Changes update the published article on Qiita immediately. If saving fails, your content stays on this screen.</string>
+    <string name="editor_loading">Loading article…</string>
+    <string name="editor_remote_hint">Editing a published article. Changes are sent to Qiita when you save.</string>
+    <string name="article_menu">Article actions</string>
+    <string name="article_edit">Edit article</string>
+    <string name="article_delete">Delete article</string>
+    <string name="article_delete_confirm_title">Delete this article?</string>
+    <string name="article_delete_confirm_message">This cannot be undone. The article is removed from Qiita and your list. Local drafts are unaffected.</string>
     <string name="editor_error_title_empty">Enter a title</string>
     <string name="editor_error_title_long">Title must be at most 255 characters</string>
     <string name="editor_error_body_empty">Enter the article body</string>

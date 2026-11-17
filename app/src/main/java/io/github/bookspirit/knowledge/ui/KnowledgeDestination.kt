@@ -8,7 +8,7 @@ enum class KnowledgeDestination(val route: String) {
     ReadingHistory("readingHistory"),
     OfflineArticles("offlineArticles"),
     Drafts("drafts"),
-    Editor("editor?draftId={draftId}"),
+    Editor("editor?draftId={draftId}&itemId={itemId}"),
     MyContent("myArticles?kind={kind}"),
     Connections("connections?userId={userId}&kind={kind}"),
     Search("search?query={query}"),

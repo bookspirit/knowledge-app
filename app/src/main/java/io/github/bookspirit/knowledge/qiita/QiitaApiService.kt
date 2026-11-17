@@ -28,6 +28,15 @@ interface QiitaApiService {
     @POST("api/v2/items")
     suspend fun postItem(@Body body: ItemRequest): Response<QiitaItem>
 
+    @PATCH("api/v2/items/{item_id}")
+    suspend fun updateItem(
+        @Path("item_id") itemId: String,
+        @Body body: ItemRequest,
+    ): Response<QiitaItem>
+
+    @DELETE("api/v2/items/{item_id}")
+    suspend fun deleteItem(@Path("item_id") itemId: String): Response<Unit>
+
     @GET("api/v2/items/{item_id}/comments")
     suspend fun getComments(
         @Path("item_id") itemId: String,

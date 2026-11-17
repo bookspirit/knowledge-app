@@ -20,12 +20,16 @@ import java.util.UUID
 
 data class DraftEditorState(
     val localId: String = "",
+    /** Non-blank while editing an already published article instead of a local draft. */
+    val itemId: String = "",
     val title: String = "",
     val body: String = "",
     val tagsText: String = "",
     val saving: Boolean = false,
     val lastSavedAt: Long? = null,
     val draftLimitReached: Boolean = false,
+    val loading: Boolean = false,
+    val loadError: String = "",
     val publishing: Boolean = false,
     val publishError: String = "",
 ) {
@@ -34,16 +38,27 @@ data class DraftEditorState(
 
     val hasContent: Boolean
         get() = title.isNotBlank() || body.isNotBlank() || tagsText.isNotBlank()
+
+    val editingPublished: Boolean
+        get() = itemId.isNotBlank()
 }
 
 /**
- * Autosaves a local draft while editing and publishes explicitly. Publishing is the only
- * network action and it is refused with invalid content or while another publish is running.
+ * Autosaves a local draft while editing and publishes explicitly. Published articles are
+ * loaded into the same editor, but their edits are saved explicitly through `PATCH` and
+ * never touch the local draft list.
  */
 class DraftEditorController(
     private val scope: CoroutineScope,
     private val store: DraftRepository,
     private val publish: suspend (title: String, body: String, tags: List<String>) -> ApiResult<QiitaItem>,
+    private val update: suspend (
+        itemId: String,
+        title: String,
+        body: String,
+        tags: List<String>,
+    ) -> ApiResult<QiitaItem>,
+    private val load: suspend (itemId: String) -> ApiResult<QiitaItem>,
     private val now: () -> Long = System::currentTimeMillis,
     private val debounceMillis: Long = 700,
 ) {
@@ -54,14 +69,15 @@ class DraftEditorController(
     val published: SharedFlow<QiitaItem> = _published.asSharedFlow()
 
     private var saveJob: Job? = null
-    private var publishJob: Job? = null
+    private var loadJob: Job? = null
     private var opened = false
 
     fun open(localId: String?) {
-        if (opened && _state.value.localId == localId.orEmpty()) return
-        if (_state.value.hasContent) saveNow()
+        if (opened && !_state.value.editingPublished && _state.value.localId == localId.orEmpty()) return
+        flushCurrent()
         opened = true
         saveJob?.cancel()
+        loadJob?.cancel()
         val existing = localId?.let(store::get)
         _state.value = if (existing != null) {
             DraftEditorState(
@@ -76,20 +92,39 @@ class DraftEditorController(
         }
     }
 
+    /** Loads a published article for editing; edits stay in memory until saved. */
+    fun openPublished(itemId: String) {
+        if (itemId.isBlank()) return
+        if (opened && _state.value.itemId == itemId && _state.value.loadError.isBlank()) return
+        flushCurrent()
+        opened = true
+        saveJob?.cancel()
+        loadJob?.cancel()
+        _state.value = DraftEditorState(itemId = itemId, loading = true)
+        loadArticle(itemId)
+    }
+
+    fun retryLoad() {
+        val itemId = _state.value.itemId
+        if (itemId.isBlank() || _state.value.loading) return
+        _state.update { it.copy(loading = true, loadError = "") }
+        loadArticle(itemId)
+    }
+
     fun updateTitle(value: String) = edit { it.copy(title = value) }
     fun updateBody(value: String) = edit { it.copy(body = value) }
     fun updateTags(value: String) = edit { it.copy(tagsText = value) }
 
     private fun edit(transform: (DraftEditorState) -> DraftEditorState) {
         _state.update { current -> transform(current).copy(publishError = "", draftLimitReached = false) }
-        if (_state.value.hasContent) scheduleAutosave()
+        if (_state.value.hasContent && !_state.value.editingPublished) scheduleAutosave()
     }
 
-    /** Persist immediately; safe to call from onDispose. */
+    /** Persist immediately; safe to call from onDispose. Published edits never autosave. */
     fun saveNow() {
         saveJob?.cancel()
         val current = _state.value
-        if (current.localId.isBlank() || !current.hasContent) return
+        if (current.editingPublished || current.localId.isBlank() || !current.hasContent) return
         val stored = store.upsert(
             ArticleDraft(
                 localId = current.localId,
@@ -110,21 +145,27 @@ class DraftEditorController(
 
     fun discard() {
         saveJob?.cancel()
-        if (_state.value.localId.isNotBlank()) store.delete(_state.value.localId)
+        val current = _state.value
+        if (current.editingPublished) {
+            _state.value = DraftEditorState()
+            return
+        }
+        if (current.localId.isNotBlank()) store.delete(current.localId)
         _state.value = DraftEditorState(localId = UUID.randomUUID().toString())
     }
 
     fun publishNow(): Boolean {
         val current = _state.value
-        if (current.publishing) return false
+        if (current.publishing || current.loading || current.loadError.isNotBlank()) return false
         val validation = current.validation
         if (!validation.valid) {
             _state.update { it.copy(publishError = "") }
             return false
         }
+        if (current.editingPublished) return submitUpdate(current, validation)
         saveJob?.cancel()
         _state.update { it.copy(publishing = true, publishError = "", draftLimitReached = false) }
-        publishJob = scope.launch {
+        scope.launch {
             val result = publish(validation.title, validation.body, validation.tags)
             ensureActive()
             when (result) {
@@ -139,6 +180,67 @@ class DraftEditorController(
             }
         }
         return true
+    }
+
+    private fun submitUpdate(current: DraftEditorState, validation: DraftValidation): Boolean {
+        _state.update { it.copy(publishing = true, publishError = "") }
+        scope.launch {
+            val result = update(current.itemId, validation.title, validation.body, validation.tags)
+            ensureActive()
+            when (result) {
+                is ApiResult.Success -> {
+                    _state.update {
+                        it.copy(
+                            title = result.data.title.ifBlank { validation.title },
+                            body = result.data.body ?: validation.body,
+                            tagsText = result.data.tags
+                                .joinToString(", ") { tag -> tag.name }
+                                .ifBlank { validation.tags.joinToString(", ") },
+                            publishing = false,
+                            publishError = "",
+                        )
+                    }
+                    _published.emit(result.data)
+                }
+                is ApiResult.Failure -> _state.update {
+                    it.copy(publishing = false, publishError = result.message)
+                }
+            }
+        }
+        return true
+    }
+
+    private fun loadArticle(itemId: String) {
+        loadJob = scope.launch {
+            when (val result = load(itemId)) {
+                is ApiResult.Success -> _state.update { current ->
+                    if (current.itemId != itemId) {
+                        current
+                    } else {
+                        current.copy(
+                            title = result.data.title,
+                            body = result.data.body.orEmpty(),
+                            tagsText = result.data.tags.joinToString(", ") { it.name },
+                            loading = false,
+                            loadError = "",
+                        )
+                    }
+                }
+                is ApiResult.Failure -> _state.update { current ->
+                    if (current.itemId != itemId) {
+                        current
+                    } else {
+                        current.copy(loading = false, loadError = result.message)
+                    }
+                }
+            }
+        }
+    }
+
+    /** Saves a local draft before switching editors; published edits simply stay untouched. */
+    private fun flushCurrent() {
+        val current = _state.value
+        if (!current.editingPublished && current.hasContent) saveNow()
     }
 
     private fun scheduleAutosave() {

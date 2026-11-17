@@ -34,9 +34,12 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -77,6 +80,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -123,8 +127,15 @@ fun DetailScreen(
     var commentText by rememberSaveable { mutableStateOf("") }
     var showFontDialog by remember { mutableStateOf(false) }
     var loginPrompt by remember { mutableStateOf<String?>(null) }
+    var showArticleMenu by remember { mutableStateOf(false) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+    var hasResumedOnce by remember(itemId) { mutableStateOf(false) }
 
     LaunchedEffect(itemId) { viewModel.load(itemId) }
+    LifecycleResumeEffect(itemId) {
+        if (hasResumedOnce) viewModel.refreshAfterReturn() else hasResumedOnce = true
+        onPauseOrDispose { }
+    }
     val initialCommentsSettled = !comments.initialLoading &&
         !(comments.items.isEmpty() && comments.error.isBlank() && comments.hasMore)
     RestoreReadingPosition(
@@ -159,6 +170,9 @@ fun DetailScreen(
     LaunchedEffect(Unit) {
         viewModel.commentPosted.collect { commentText = "" }
     }
+    LaunchedEffect(Unit) {
+        viewModel.articleDeleted.collect { navController.popBackStack() }
+    }
 
     val isLoggedIn = session is SessionState.LoggedIn
     val openAccount = LocalOpenAccount.current
@@ -175,6 +189,8 @@ fun DetailScreen(
     }
 
     val article = state.article
+    val viewerId = (session as? SessionState.LoggedIn)?.user?.id
+    val canManageArticle = article != null && !viewerId.isNullOrBlank() && article.user?.id == viewerId
     val shareArticle: () -> Unit = {
         article?.let { item ->
             val send = Intent(Intent.ACTION_SEND).apply {
@@ -230,6 +246,44 @@ fun DetailScreen(
                             )
                         }
                         OfflineSaveButton(article, state, viewModel::toggleOffline)
+                        if (canManageArticle && article != null) {
+                            Box {
+                                IconButton(
+                                    onClick = { showArticleMenu = true },
+                                    modifier = Modifier.size(44.dp).testTag("article_menu_action"),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.MoreVert,
+                                        contentDescription = stringResource(R.string.article_menu),
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
+                                DropdownMenu(
+                                    expanded = showArticleMenu,
+                                    onDismissRequest = { showArticleMenu = false },
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.article_edit)) },
+                                        onClick = {
+                                            showArticleMenu = false
+                                            navController.navigate("editor?itemId=${Uri.encode(article.id)}")
+                                        },
+                                    )
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                stringResource(R.string.article_delete),
+                                                color = MaterialTheme.colorScheme.error,
+                                            )
+                                        },
+                                        onClick = {
+                                            showArticleMenu = false
+                                            showDeleteConfirm = true
+                                        },
+                                    )
+                                }
+                            }
+                        }
                     },
                 )
             }
@@ -291,6 +345,44 @@ fun DetailScreen(
                 showFontDialog = false
             },
             onDismiss = { showFontDialog = false },
+        )
+    }
+
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { if (!state.deleting) showDeleteConfirm = false },
+            title = { Text(stringResource(R.string.article_delete_confirm_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.article_delete_confirm_message))
+                    if (state.deleteError.isNotBlank()) {
+                        Text(
+                            state.deleteError,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { viewModel.deleteArticle() },
+                    enabled = !state.deleting,
+                    modifier = Modifier.testTag("confirm_delete_article"),
+                ) {
+                    if (state.deleting) {
+                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    } else {
+                        Text(stringResource(R.string.article_delete), color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showDeleteConfirm = false },
+                    enabled = !state.deleting,
+                ) { Text(stringResource(R.string.cancel)) }
+            },
         )
     }
 

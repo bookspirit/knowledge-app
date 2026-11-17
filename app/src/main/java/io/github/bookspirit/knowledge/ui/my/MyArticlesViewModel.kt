@@ -38,6 +38,17 @@ class MyArticlesViewModel(application: Application) : AndroidViewModel(applicati
 
     fun retry() = paging.retry()
 
+    /** Reloads page 1 when coming back from detail, so edits and deletions are reflected. */
+    fun refreshOnReturn(kind: Int) {
+        if (loadedKind != kind) {
+            load(kind)
+            return
+        }
+        val current = state.value
+        if (current.initialLoading || current.loadingMore || current.refreshing) return
+        if (current.items.isNotEmpty()) paging.refresh()
+    }
+
     companion object {
         const val KIND_ARTICLES = 0
         const val KIND_STOCKS = 1

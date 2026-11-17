@@ -113,6 +113,47 @@ class ArticleEditorTest {
         compose.onNodeWithText("rate limited").assertIsDisplayed()
         compose.onNodeWithText(text(R.string.editor_draft_limit)).assertIsDisplayed()
     }
+
+    @Test
+    fun editingPublishedArticleUsesSaveAndHidesLocalDraftActions() {
+        compose.setContent(editor(valid.copy(itemId = "item-1")))
+        compose.onNodeWithText(text(R.string.editor_title_edit)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.editor_remote_hint)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.editor_save)).assertIsDisplayed()
+        compose.onAllNodesWithText(text(R.string.editor_discard)).assertCountEquals(0)
+        compose.onAllNodesWithText(text(R.string.editor_save_now)).assertCountEquals(0)
+        compose.onAllNodesWithText(text(R.string.editor_autosaved)).assertCountEquals(0)
+    }
+
+    @Test
+    fun savingPublishedChangesAsksForConfirmation() {
+        var called = false
+        compose.setContent(editor(valid.copy(itemId = "item-1"), onPublish = { called = true; true }))
+        compose.onNodeWithTag("publish_action").performClick()
+        compose.onNodeWithText(text(R.string.editor_save_confirm_title)).assertIsDisplayed()
+        compose.runOnIdle { assertFalse(called) }
+        compose.onNodeWithTag("confirm_publish").performClick()
+        compose.runOnIdle { assertTrue(called) }
+    }
+
+    @Test
+    fun publishedLoadFailureCanBeRetried() {
+        var retried = false
+        compose.setContent {
+            KnowledgeTheme {
+                ArticleEditorContent(
+                    state = DraftEditorState(itemId = "item-1", loadError = "network down"),
+                    loggedIn = true,
+                    onTitleChange = {}, onBodyChange = {}, onTagsChange = {},
+                    onPublish = { false }, onSaveNow = {}, onDiscard = {}, onBack = {},
+                    onRetryLoad = { retried = true },
+                )
+            }
+        }
+        compose.onNodeWithText("network down").assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.retry)).performClick()
+        compose.runOnIdle { assertTrue(retried) }
+    }
 }
 
 class DraftsScreenTest {

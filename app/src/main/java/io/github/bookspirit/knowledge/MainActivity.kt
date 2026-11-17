@@ -156,14 +156,21 @@ fun KnowledgeApp(externalArticle: ExternalArticleRequest? = null) {
                     }
                     composable(
                         route = KnowledgeDestination.Editor.route,
-                        arguments = listOf(navArgument("draftId") {
-                            type = NavType.StringType
-                            defaultValue = ""
-                        }),
+                        arguments = listOf(
+                            navArgument("draftId") {
+                                type = NavType.StringType
+                                defaultValue = ""
+                            },
+                            navArgument("itemId") {
+                                type = NavType.StringType
+                                defaultValue = ""
+                            },
+                        ),
                     ) { entry ->
                         ArticleEditorScreen(
                             navController = navController,
                             draftId = entry.arguments?.getString("draftId").orEmpty(),
+                            itemId = entry.arguments?.getString("itemId").orEmpty(),
                         )
                     }
                     composable(

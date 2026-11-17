@@ -4,12 +4,14 @@ import io.github.bookspirit.knowledge.data.ArticleDraft
 import io.github.bookspirit.knowledge.data.DraftRepository
 import io.github.bookspirit.knowledge.qiita.ApiResult
 import io.github.bookspirit.knowledge.qiita.QiitaItem
+import io.github.bookspirit.knowledge.qiita.QiitaTag
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.launch
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 
@@ -35,7 +37,28 @@ class DraftEditorControllerTest {
         publish: suspend (String, String, List<String>) -> ApiResult<QiitaItem> = { title, _, _ ->
             ApiResult.Success(QiitaItem(id = "posted", title = title))
         },
-    ) = DraftEditorController(this, drafts, publish, now = { 42L }, debounceMillis = 500)
+        update: suspend (String, String, String, List<String>) -> ApiResult<QiitaItem> = { id, title, body, _ ->
+            ApiResult.Success(QiitaItem(id = id, title = title, body = body))
+        },
+        load: suspend (String) -> ApiResult<QiitaItem> = { id ->
+            ApiResult.Success(
+                QiitaItem(
+                    id = id,
+                    title = "Published title",
+                    body = "# Published body",
+                    tags = listOf(QiitaTag("Android"), QiitaTag("Compose")),
+                ),
+            )
+        },
+    ) = DraftEditorController(
+        scope = this,
+        store = drafts,
+        publish = publish,
+        update = update,
+        load = load,
+        now = { 42L },
+        debounceMillis = 500,
+    )
 
     @Test
     fun `autosave persists edits after the debounce window`() = runTest {
@@ -171,5 +194,115 @@ class DraftEditorControllerTest {
         controller.saveNow()
         assertTrue(controller.state.value.draftLimitReached)
         assertEquals(1, drafts.items.size)
+    }
+
+    @Test
+    fun `published article loads into the editor without creating a local draft`() = runTest {
+        val drafts = FakeDrafts()
+        val controller = newController(drafts)
+        controller.openPublished("item-1")
+        advanceUntilIdle()
+        val state = controller.state.value
+        assertTrue(state.editingPublished)
+        assertEquals("Published title", state.title)
+        assertEquals("# Published body", state.body)
+        assertEquals("Android, Compose", state.tagsText)
+        assertFalse(state.loading)
+        assertEquals("", state.loadError)
+        assertTrue(drafts.items.isEmpty())
+    }
+
+    @Test
+    fun `published load failure can be retried`() = runTest {
+        var attempts = 0
+        val controller = newController(
+            load = { id ->
+                attempts++
+                if (attempts == 1) {
+                    ApiResult.Failure("network down")
+                } else {
+                    ApiResult.Success(QiitaItem(id = id, title = "Loaded", body = "Body", tags = listOf(QiitaTag("tag"))))
+                }
+            },
+        )
+        controller.openPublished("item-1")
+        advanceUntilIdle()
+        assertEquals("network down", controller.state.value.loadError)
+        assertFalse(controller.state.value.loading)
+        assertFalse(controller.publishNow())
+
+        controller.retryLoad()
+        advanceUntilIdle()
+        assertEquals("Loaded", controller.state.value.title)
+        assertEquals("", controller.state.value.loadError)
+        assertEquals(2, attempts)
+    }
+
+    @Test
+    fun `published save updates through PATCH and keeps local drafts untouched`() = runTest {
+        val drafts = FakeDrafts()
+        var received: List<Any>? = null
+        val controller = newController(
+            drafts,
+            publish = { _, _, _ -> fail("published edits must not POST") },
+            update = { id, title, body, tags ->
+                received = listOf(id, title, body, tags)
+                ApiResult.Success(QiitaItem(id = id, title = title, body = body, tags = tags.map { QiitaTag(it) }))
+            },
+        )
+        controller.openPublished("item-1")
+        advanceUntilIdle()
+        controller.updateTitle("  New title  ")
+        controller.updateBody("New body")
+        controller.updateTags("Android, Compose, Kotlin")
+        advanceUntilIdle()
+        assertTrue(drafts.items.isEmpty())
+
+        val emitted = mutableListOf<QiitaItem>()
+        val job = launch { controller.published.collect { emitted += it } }
+        runCurrent()
+        assertTrue(controller.publishNow())
+        advanceUntilIdle()
+        job.cancel()
+
+        assertEquals(
+            listOf("item-1", "New title", "New body", listOf("Android", "Compose", "Kotlin")),
+            received,
+        )
+        assertEquals("New title", controller.state.value.title)
+        assertFalse(controller.state.value.publishing)
+        assertEquals("New title", emitted.single().title)
+        assertTrue(drafts.items.isEmpty())
+    }
+
+    @Test
+    fun `failed published save keeps the edited content and exposes the error`() = runTest {
+        val controller = newController(
+            update = { _, _, _, _ -> ApiResult.Failure("rate limited", code = 429) },
+        )
+        controller.openPublished("item-1")
+        advanceUntilIdle()
+        controller.updateTitle("Changed title")
+        controller.updateBody("Changed body")
+        assertTrue(controller.publishNow())
+        advanceUntilIdle()
+
+        assertEquals("rate limited", controller.state.value.publishError)
+        assertEquals("Changed title", controller.state.value.title)
+        assertEquals("Changed body", controller.state.value.body)
+        assertFalse(controller.state.value.publishing)
+    }
+
+    @Test
+    fun `published edits are never autosaved as a local draft`() = runTest {
+        val drafts = FakeDrafts()
+        val controller = newController(drafts)
+        controller.openPublished("item-1")
+        advanceUntilIdle()
+        controller.updateTitle("Unsaved title")
+        advanceTimeBy(2_000)
+        runCurrent()
+        assertTrue(drafts.items.isEmpty())
+        assertNull(controller.state.value.lastSavedAt)
     }
 }

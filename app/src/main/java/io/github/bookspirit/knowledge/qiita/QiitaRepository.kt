@@ -35,6 +35,10 @@ class QiitaRepository(
 
     fun cachedItem(id: String): QiitaItem? = synchronized(cache) { cache[id] }
 
+    fun removeCachedItem(id: String) {
+        synchronized(cache) { cache.remove(id) }
+    }
+
     fun clearCache() {
         synchronized(cache) { cache.clear() }
     }
@@ -60,6 +64,35 @@ class QiitaRepository(
                 private = private,
             ),
         )
+    }
+
+    /** Updates a published article and keeps the detail cache in sync. */
+    suspend fun updateItem(
+        itemId: String,
+        title: String,
+        body: String,
+        tags: List<String>,
+        private: Boolean = false,
+    ): ApiResult<QiitaItem> {
+        val result = request {
+            service.updateItem(
+                itemId,
+                ItemRequest(
+                    title = title,
+                    body = body,
+                    tags = tags.map { TagRequest(name = it) },
+                    private = private,
+                ),
+            )
+        }
+        if (result is ApiResult.Success) cacheItem(result.data)
+        return result
+    }
+
+    suspend fun deleteItem(itemId: String): ApiResult<Unit> {
+        val result = requestUnit { service.deleteItem(itemId) }
+        if (result is ApiResult.Success) removeCachedItem(itemId)
+        return result
     }
 
     suspend fun getComments(itemId: String): ApiResult<List<QiitaComment>> =

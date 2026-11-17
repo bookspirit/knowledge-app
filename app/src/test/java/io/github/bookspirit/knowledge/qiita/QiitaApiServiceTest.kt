@@ -168,4 +168,39 @@ class QiitaApiServiceTest {
         assertTrue(body.contains(""""private":false"""))
         assertTrue(body.contains(""""tweet":false"""))
     }
+
+    @Test
+    fun `editing an article uses PATCH on the item path with the same payload`() = runBlocking {
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody("""{"id":"item-1","title":"Updated"}"""),
+        )
+        val response = service.updateItem(
+            "item-1",
+            ItemRequest(
+                title = "Updated",
+                body = "# New body",
+                tags = listOf(TagRequest("Kotlin")),
+            ),
+        )
+        assertTrue(response.isSuccessful)
+        assertEquals("Updated", response.body()?.title)
+        val request = server.takeRequest()
+        assertEquals("PATCH", request.method)
+        assertEquals("/api/v2/items/item-1", request.path)
+        assertEquals("Bearer token-123", request.getHeader("Authorization"))
+        val body = request.body.readUtf8()
+        assertTrue(body.contains(""""title":"Updated""""))
+        assertTrue(body.contains(""""body":"# New body""""))
+        assertTrue(body.contains(""""name":"Kotlin""""))
+    }
+
+    @Test
+    fun `deleting an article uses DELETE and accepts no content`() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(204))
+        assertTrue(service.deleteItem("item-1").isSuccessful)
+        val request = server.takeRequest()
+        assertEquals("DELETE", request.method)
+        assertEquals("/api/v2/items/item-1", request.path)
+        assertEquals("Bearer token-123", request.getHeader("Authorization"))
+    }
 }
