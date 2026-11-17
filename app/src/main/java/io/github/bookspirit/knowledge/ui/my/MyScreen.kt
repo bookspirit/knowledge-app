@@ -1,10 +1,11 @@
-package io.github.bookspirit.knowledge.ui.my
+﻿package io.github.bookspirit.knowledge.ui.my
 
 import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,8 +22,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
@@ -46,8 +47,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -60,11 +61,15 @@ import io.github.bookspirit.knowledge.R
 import io.github.bookspirit.knowledge.data.SessionState
 import io.github.bookspirit.knowledge.qiita.QiitaUser
 import io.github.bookspirit.knowledge.ui.KnowledgeDestination
-import io.github.bookspirit.knowledge.ui.common.PreviewData
 import io.github.bookspirit.knowledge.ui.common.KnowledgeTopBar
+import io.github.bookspirit.knowledge.ui.common.PreviewData
 import io.github.bookspirit.knowledge.ui.common.UserAvatar
 import io.github.bookspirit.knowledge.ui.theme.KnowledgeTheme
 
+/**
+ * Single account page: profile, own content, and account features.
+ * Own content lists stay on their own paged screen so the feature list is never buried.
+ */
 @Composable
 fun MyScreen(
     navController: NavHostController,
@@ -88,8 +93,12 @@ fun MyScreen(
         MyContent(
             user = user,
             onLogin = viewModel::showLogin,
-            onProfileClick = {
-                user?.let { navController.navigate("user?userId=${Uri.encode(it.id)}") }
+            onContentClick = { tab -> navController.navigate("myContent?tab=$tab") },
+            onFollowersClick = {
+                user?.let { navController.navigate("connections?userId=${Uri.encode(it.id)}&kind=followers") }
+            },
+            onFolloweesClick = {
+                user?.let { navController.navigate("connections?userId=${Uri.encode(it.id)}&kind=followees") }
             },
             onSettingsClick = { navController.navigate(KnowledgeDestination.Settings.route) },
             onAboutClick = { showAbout = true },
@@ -153,7 +162,9 @@ fun MyScreen(
 fun MyContent(
     user: QiitaUser?,
     onLogin: () -> Unit,
-    onProfileClick: () -> Unit,
+    onContentClick: (Int) -> Unit,
+    onFollowersClick: () -> Unit,
+    onFolloweesClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onAboutClick: () -> Unit,
     onLogoutClick: () -> Unit,
@@ -178,126 +189,124 @@ fun MyContent(
                 }
             },
         )
-        MyManagementContent(
-            user = user,
-            onLogin = onLogin,
-            onProfileClick = onProfileClick,
-            onAboutClick = onAboutClick,
-            onLogoutClick = onLogoutClick,
-            onFollowedTagsClick = onFollowedTagsClick,
-            onReadingHistoryClick = onReadingHistoryClick,
-            onOfflineArticlesClick = onOfflineArticlesClick,
-            onCreateClick = onCreateClick,
-            onDraftsClick = onDraftsClick,
-            modifier = Modifier.weight(1f),
-        )
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp)) {
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    modifier = Modifier.clickable { if (user == null) onLogin() else onContentClick(0) }
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    UserAvatar(user = user, size = 64.dp)
+                    Spacer(Modifier.width(14.dp))
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = user?.name?.takeIf { it.isNotBlank() } ?: user?.id
+                                ?: stringResource(R.string.my_guest_login),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = user?.let { "@${it.id}" } ?: stringResource(R.string.my_guest_title),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                }
+            }
+
+            if (user != null) {
+                Spacer(Modifier.height(8.dp))
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                        StatEntry(user.itemsCount, stringResource(R.string.user_tab_posts), Modifier.weight(1f)) { onContentClick(0) }
+                        StatEntry(null, stringResource(R.string.user_tab_stocks), Modifier.weight(1f)) { onContentClick(1) }
+                        StatEntry(user.followersCount, stringResource(R.string.stat_followers), Modifier.weight(1f), onFollowersClick)
+                        StatEntry(user.followeesCount, stringResource(R.string.stat_followees), Modifier.weight(1f), onFolloweesClick)
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(20.dp))
+            Text(
+                text = stringResource(R.string.my_management),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow,
+            ) {
+                Column {
+                    ManagementRow(Icons.Filled.Edit, stringResource(R.string.my_write_article), onCreateClick)
+                    HorizontalDivider(modifier = Modifier.padding(start = 52.dp))
+                    ManagementRow(Icons.Filled.List, stringResource(R.string.drafts_title), onDraftsClick)
+                    HorizontalDivider(modifier = Modifier.padding(start = 52.dp))
+                    if (user != null) {
+                        ManagementRow(Icons.Filled.Star, stringResource(R.string.my_followed_tags), onFollowedTagsClick)
+                        HorizontalDivider(modifier = Modifier.padding(start = 52.dp))
+                    }
+                    ManagementRow(Icons.AutoMirrored.Filled.List, stringResource(R.string.reading_history), onReadingHistoryClick)
+                    HorizontalDivider(modifier = Modifier.padding(start = 52.dp))
+                    ManagementRow(Icons.Filled.Star, stringResource(R.string.offline_articles), onOfflineArticlesClick)
+                    HorizontalDivider(modifier = Modifier.padding(start = 52.dp))
+                    ManagementRow(
+                        Icons.Filled.Info,
+                        stringResource(R.string.settings_about),
+                        onAboutClick,
+                        showChevron = false,
+                    )
+                    if (user != null) {
+                        HorizontalDivider(modifier = Modifier.padding(start = 52.dp))
+                        ManagementRow(
+                            Icons.AutoMirrored.Filled.ExitToApp,
+                            stringResource(R.string.logout),
+                            onLogoutClick,
+                            destructive = true,
+                            showChevron = false,
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun MyManagementContent(
-    user: QiitaUser?,
-    onLogin: () -> Unit,
-    onProfileClick: () -> Unit,
-    onAboutClick: () -> Unit,
-    onLogoutClick: () -> Unit,
-    onFollowedTagsClick: () -> Unit,
-    onReadingHistoryClick: () -> Unit,
-    onOfflineArticlesClick: () -> Unit,
-    onCreateClick: () -> Unit,
-    onDraftsClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier = modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.primaryContainer,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Row(
-                modifier = Modifier.clickable(onClick = if (user == null) onLogin else onProfileClick)
-                    .padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                UserAvatar(user = user, size = 64.dp)
-                Spacer(Modifier.width(16.dp))
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = user?.name?.takeIf { it.isNotBlank() } ?: user?.id
-                            ?: stringResource(R.string.my_guest_login),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = user?.let { "@${it.id}" } ?: stringResource(R.string.my_guest_title),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
-                    if (user != null) {
-                        Text(
-                            text = stringResource(R.string.my_profile_stats, user.itemsCount, user.followersCount),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        )
-                        Text(
-                            text = stringResource(R.string.my_profile_hint),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
-                        )
-                    }
-                }
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
-            }
+private fun StatEntry(value: Int?, label: String, modifier: Modifier, onClick: () -> Unit) {
+    Column(
+        modifier = modifier.clickable(onClick = onClick).padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        if (value != null) {
+            Text(
+                text = value.toString(),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
         }
-        Spacer(Modifier.height(20.dp))
         Text(
-            text = stringResource(R.string.my_management),
-            style = MaterialTheme.typography.titleSmall,
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(bottom = 12.dp),
         )
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-        ) {
-            Column {
-                ManagementRow(Icons.Filled.Edit, stringResource(R.string.my_write_article), onCreateClick)
-                HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
-                ManagementRow(Icons.Filled.List, stringResource(R.string.drafts_title), onDraftsClick)
-                HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
-                if (user != null) {
-                    ManagementRow(Icons.Filled.Star, stringResource(R.string.my_followed_tags), onFollowedTagsClick)
-                    HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
-                }
-                ManagementRow(Icons.AutoMirrored.Filled.List, stringResource(R.string.reading_history), onReadingHistoryClick)
-                HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
-                ManagementRow(Icons.Filled.Star, stringResource(R.string.offline_articles), onOfflineArticlesClick)
-                HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
-                ManagementRow(
-                    Icons.Filled.Info,
-                    stringResource(R.string.settings_about),
-                    onAboutClick,
-                    showChevron = false,
-                )
-                if (user != null) {
-                    HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
-                    ManagementRow(
-                        Icons.AutoMirrored.Filled.ExitToApp,
-                        stringResource(R.string.logout),
-                        onLogoutClick,
-                        destructive = true,
-                        showChevron = false,
-                    )
-                }
-            }
-        }
     }
 }
 
@@ -330,7 +339,7 @@ private fun ManagementRow(
 @Composable
 private fun MyContentPreview() {
     KnowledgeTheme {
-        MyContent(PreviewData.user, {}, {}, {}, {}, {})
+        MyContent(PreviewData.user, {}, {}, {}, {}, {}, {}, {})
     }
 }
 
@@ -338,6 +347,6 @@ private fun MyContentPreview() {
 @Composable
 private fun GuestContentPreview() {
     KnowledgeTheme {
-        MyContent(null, {}, {}, {}, {}, {})
+        MyContent(null, {}, {}, {}, {}, {}, {}, {})
     }
 }

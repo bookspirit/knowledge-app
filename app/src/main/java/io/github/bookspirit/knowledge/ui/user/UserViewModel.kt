@@ -57,10 +57,8 @@ class UserViewModel(application: Application) : AndroidViewModel(application) {
             container.session.state.collect {
                 if (userId.isNotBlank()) {
                     val self = container.session.currentUser()?.id == userId
-                    val changed = _profile.value.isSelf != self
                     _profile.update { it.copy(isSelf = self) }
                     checkFollowing()
-                    if (changed && started) posts.start { page -> loadPosts(userId, page) }
                 }
             }
         }
@@ -81,7 +79,7 @@ class UserViewModel(application: Application) : AndroidViewModel(application) {
         _selectedTab.value = 0
         _profile.value = UserProfileState(loading = true)
         stocks.clear()
-        posts.start { page -> loadPosts(id, page) }
+        posts.start { page -> repository.getUserItems(id, page) }
         loadProfile()
     }
 
@@ -100,17 +98,6 @@ class UserViewModel(application: Application) : AndroidViewModel(application) {
     fun loadMorePosts() = posts.loadMore()
 
     fun retryPosts() = posts.retry()
-
-    /**
-     * Own profile uses the authenticated endpoint so private posts stay reachable after the
-     * separate "my articles" screen was merged into this page.
-     */
-    private suspend fun loadPosts(userId: String, page: Int) =
-        if (usesAuthenticatedPosts(container.session.currentUser()?.id, userId)) {
-            repository.getMyItems(page)
-        } else {
-            repository.getUserItems(userId, page)
-        }
 
     fun loadMoreStocks() = stocks.loadMore()
 
@@ -192,7 +179,3 @@ class UserViewModel(application: Application) : AndroidViewModel(application) {
         stocks.start { page -> repository.getUserStocks(userId, page) }
     }
 }
-
-/** Own profile reads the authenticated list so private articles remain visible. */
-internal fun usesAuthenticatedPosts(viewerId: String?, profileId: String): Boolean =
-    !viewerId.isNullOrBlank() && viewerId == profileId

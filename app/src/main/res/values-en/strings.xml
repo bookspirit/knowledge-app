@@ -212,7 +212,7 @@
     <string name="offline_size_mib">%1$s MiB</string>
     <string name="offline_cannot_open">This offline copy could not be opened. Connect to the internet and retry.</string>
     <string name="my_profile_stats">%1$d posts · %2$d followers</string>
-    <string name="my_profile_hint">Posts and stocks live on your profile — tap to open</string>
+    <string name="my_content_title">My posts &amp; stocks</string>
     <string name="my_guest_message">Sign in to like, stock, comment, and follow authors. You can browse all public articles without signing in.</string>
     <string name="login">Sign in to Qiita</string>
     <string name="logout">Sign out</string>

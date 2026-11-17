@@ -29,6 +29,7 @@ import io.github.bookspirit.knowledge.ui.my.MyScreen
 import io.github.bookspirit.knowledge.ui.my.SettingsScreen
 import io.github.bookspirit.knowledge.ui.my.ReadingHistoryScreen
 import io.github.bookspirit.knowledge.ui.my.OfflineArticlesScreen
+import io.github.bookspirit.knowledge.ui.my.MyContentScreen
 import io.github.bookspirit.knowledge.ui.create.ArticleEditorScreen
 import io.github.bookspirit.knowledge.ui.create.DraftsScreen
 import io.github.bookspirit.knowledge.ui.search.SearchScreen
@@ -153,6 +154,18 @@ fun KnowledgeApp(externalArticle: ExternalArticleRequest? = null) {
                     navController = navController,
                     userId = entry.arguments?.getString("userId").orEmpty(),
                     kind = ConnectionKind.fromRoute(entry.arguments?.getString("kind").orEmpty()),
+                )
+            }
+            composable(
+                route = KnowledgeDestination.MyContent.route,
+                arguments = listOf(navArgument("tab") {
+                    type = NavType.IntType
+                    defaultValue = 0
+                }),
+            ) { entry ->
+                MyContentScreen(
+                    navController = navController,
+                    initialTab = entry.arguments?.getInt("tab") ?: 0,
                 )
             }
             composable(

@@ -26,24 +26,25 @@ class MyScreenTest {
     private fun text(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
     @Test
-    fun guestHasLoginSettingsAndAboutButNoLogoutOrInlineSettings() {
+    fun guestOnlySeesAccountIndependentFeatures() {
         var loginClicked = false
         var settingsClicked = false
         var aboutClicked = false
         compose.setContent {
             KnowledgeTheme {
-                MyContent(null, { loginClicked = true }, {}, { settingsClicked = true }, { aboutClicked = true }, {})
+                MyContent(null, { loginClicked = true }, {}, {}, {}, { settingsClicked = true }, { aboutClicked = true }, {})
             }
         }
         compose.onNodeWithText(text(R.string.my_guest_login)).performClick()
         compose.onNodeWithTag("settings_entry").performClick()
         compose.onNodeWithText(text(R.string.settings_about)).performClick()
+        compose.onNodeWithText(text(R.string.my_write_article)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.drafts_title)).assertIsDisplayed()
         compose.onAllNodesWithText(text(R.string.logout)).assertCountEquals(0)
-        compose.onAllNodesWithText(text(R.string.my_tab_posts)).assertCountEquals(0)
-        compose.onAllNodesWithText(text(R.string.my_tab_stocks)).assertCountEquals(0)
         compose.onAllNodesWithText(text(R.string.my_followed_tags)).assertCountEquals(0)
+        compose.onAllNodesWithText(text(R.string.user_tab_posts)).assertCountEquals(0)
+        compose.onAllNodesWithText(text(R.string.user_tab_stocks)).assertCountEquals(0)
         compose.onAllNodesWithText(text(R.string.settings_theme)).assertCountEquals(0)
-        compose.onAllNodesWithText(text(R.string.settings_text_size)).assertCountEquals(0)
         compose.runOnIdle {
             assertTrue(loginClicked)
             assertTrue(settingsClicked)
@@ -52,40 +53,61 @@ class MyScreenTest {
     }
 
     @Test
-    fun signedInUserHasProfileAndFeatureActions() {
-        var profileClicked = false
+    fun signedInUserSeesStatsContentEntriesAndAccountFeatures() {
+        var contentTab = -1
+        var followers = false
+        var followees = false
         var tagsClicked = false
         var logoutClicked = false
         compose.setContent {
             KnowledgeTheme {
                 MyContent(
-                    PreviewData.user, {}, { profileClicked = true }, {}, {}, { logoutClicked = true },
+                    PreviewData.user,
+                    {},
+                    { contentTab = it },
+                    { followers = true },
+                    { followees = true },
+                    {},
+                    {},
+                    { logoutClicked = true },
                     onFollowedTagsClick = { tagsClicked = true },
                 )
             }
         }
-        compose.onNodeWithText("@${PreviewData.user.id}").performClick()
+        compose.onNodeWithText(text(R.string.user_tab_posts)).performClick()
+        compose.onNodeWithText(text(R.string.user_tab_stocks)).performClick()
+        compose.onNodeWithText(text(R.string.stat_followers)).performClick()
+        compose.onNodeWithText(text(R.string.stat_followees)).performClick()
         compose.onNodeWithText(text(R.string.my_followed_tags)).performClick()
         compose.onNodeWithText(text(R.string.logout)).performClick()
-        compose.onAllNodesWithText(text(R.string.my_guest_login)).assertCountEquals(0)
-        compose.onAllNodesWithText(text(R.string.my_tab_posts)).assertCountEquals(0)
-        compose.onAllNodesWithText(text(R.string.my_tab_stocks)).assertCountEquals(0)
         compose.runOnIdle {
-            assertTrue(profileClicked)
+            assertEquals(1, contentTab)
+            assertTrue(followers)
+            assertTrue(followees)
             assertTrue(tagsClicked)
             assertTrue(logoutClicked)
         }
     }
 
     @Test
-    fun settingsIconSitsInTheTopBarAndAboutDoesNotLookNavigable() {
+    fun profileCardOpensOwnContentInsteadOfAnotherProfileScreen() {
+        var contentTab = -1
+        compose.setContent {
+            KnowledgeTheme { MyContent(PreviewData.user, {}, { contentTab = it }, {}, {}, {}, {}, {}) }
+        }
+        compose.onNodeWithText("@${PreviewData.user.id}").performClick()
+        compose.runOnIdle { assertEquals(0, contentTab) }
+    }
+
+    @Test
+    fun settingsLiveInTheTopBar() {
         var settingsClicked = false
         compose.setContent {
-            KnowledgeTheme { MyContent(PreviewData.user, {}, {}, { settingsClicked = true }, {}, {}) }
+            KnowledgeTheme { MyContent(PreviewData.user, {}, {}, {}, {}, { settingsClicked = true }, {}, {}) }
         }
         compose.onNodeWithContentDescription(text(R.string.my_tab_settings)).assertIsDisplayed()
         compose.onNodeWithContentDescription(text(R.string.my_tab_settings)).performClick()
-        compose.onNodeWithText(text(R.string.my_profile_hint)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.my_management)).assertIsDisplayed()
         compose.runOnIdle { assertTrue(settingsClicked) }
     }
 
@@ -116,7 +138,7 @@ class MyScreenTest {
         var wentBack = false
         compose.setContent {
             KnowledgeTheme {
-                MyContent(null, {}, {}, {}, {}, {}, onBack = { wentBack = true })
+                MyContent(null, {}, {}, {}, {}, {}, {}, {}, onBack = { wentBack = true })
             }
         }
         compose.onNodeWithContentDescription(text(R.string.back)).performClick()

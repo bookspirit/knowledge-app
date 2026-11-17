@@ -78,6 +78,19 @@ fun UserScreen(
     }
 
     val isLoggedIn = session is SessionState.LoggedIn
+    val viewerId = (session as? SessionState.LoggedIn)?.user?.id
+    val redirectToAccount = shouldOpenAccountPage(viewerId, userId)
+    LaunchedEffect(redirectToAccount) {
+        if (redirectToAccount) {
+            navController.navigate(io.github.bookspirit.knowledge.ui.KnowledgeDestination.My.route) {
+                launchSingleTop = true
+            }
+        }
+    }
+    if (redirectToAccount) {
+        LoadingView(Modifier.fillMaxSize())
+        return
+    }
     val openUrl: (String) -> Unit = { url ->
         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
     }
