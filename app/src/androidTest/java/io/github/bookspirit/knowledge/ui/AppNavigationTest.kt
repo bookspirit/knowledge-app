@@ -1,17 +1,19 @@
 ﻿package io.github.bookspirit.knowledge.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
-import io.github.bookspirit.knowledge.KnowledgeApp
 import io.github.bookspirit.knowledge.ExternalArticleRequest
-import io.github.bookspirit.knowledge.navigation.QiitaArticleLink
+import io.github.bookspirit.knowledge.KnowledgeApp
 import io.github.bookspirit.knowledge.R
+import io.github.bookspirit.knowledge.navigation.QiitaArticleLink
 import io.github.bookspirit.knowledge.ui.theme.KnowledgeTheme
 import org.junit.Rule
 import org.junit.Test
@@ -20,40 +22,50 @@ class AppNavigationTest {
     @get:Rule val compose = createDeviceComposeRule()
     private fun text(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
-    @Test
-    fun avatarNavigatesThroughMyAndSettingsAndReturnsHomeWithoutBottomTabs() {
-        compose.setContent { KnowledgeTheme { KnowledgeApp() } }
-        compose.onAllNodesWithContentDescription(text(R.string.nav_home)).assertCountEquals(0)
+    private fun openDrawer() {
         compose.onNodeWithTag("my_entry").performClick()
-        compose.onNodeWithText(text(R.string.my_write_article)).assertIsDisplayed()
-        compose.onNodeWithContentDescription(text(R.string.my_tab_settings)).performClick()
-        compose.onNodeWithText(text(R.string.settings_theme)).assertIsDisplayed()
-        compose.onNodeWithContentDescription(text(R.string.back)).performClick()
-        compose.onNodeWithText(text(R.string.my_write_article)).assertIsDisplayed()
-        compose.onNodeWithContentDescription(text(R.string.back)).performClick()
-        compose.onNodeWithTag("my_entry").assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.feed_latest)).assertIsDisplayed()
-        compose.onAllNodesWithContentDescription(text(R.string.nav_home)).assertCountEquals(0)
+        compose.onNodeWithTag("settings_entry").assertIsDisplayed()
     }
 
     @Test
-    fun readingHistoryIsAvailableForGuestsAndReturnsToMy() {
+    fun avatarOpensAccountDrawerAndCloseDismissesIt() {
         compose.setContent { KnowledgeTheme { KnowledgeApp() } }
-        compose.onNodeWithTag("my_entry").performClick()
+        compose.onNodeWithText(text(R.string.feed_latest)).assertIsDisplayed()
+        openDrawer()
+        compose.onNodeWithText(text(R.string.my_write_article)).assertIsDisplayed()
+        compose.onNodeWithTag("close_account").performClick()
+        compose.onNodeWithText(text(R.string.my_write_article)).assertIsNotDisplayed()
+        compose.onNodeWithTag("my_entry").assertIsDisplayed()
+    }
+
+    @Test
+    fun settingsFromDrawerOpensItsScreenAndReturnsHome() {
+        compose.setContent { KnowledgeTheme { KnowledgeApp() } }
+        openDrawer()
+        compose.onNodeWithTag("settings_entry").performClick()
+        compose.onNodeWithText(text(R.string.settings_theme)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(text(R.string.back)).performClick()
+        compose.onNodeWithTag("my_entry").assertIsDisplayed()
+    }
+
+    @Test
+    fun readingHistoryFromDrawerOpensAndReturnsHome() {
+        compose.setContent { KnowledgeTheme { KnowledgeApp() } }
+        openDrawer()
         compose.onNodeWithText(text(R.string.reading_history)).performClick()
         compose.onNodeWithContentDescription(text(R.string.back)).assertIsDisplayed()
         compose.onNodeWithContentDescription(text(R.string.back)).performClick()
-        compose.onNodeWithText(text(R.string.my_write_article)).assertIsDisplayed()
+        compose.onNodeWithTag("my_entry").assertIsDisplayed()
     }
 
     @Test
-    fun offlineArticlesAreAvailableToGuestsAndReturnToMy() {
+    fun offlineArticlesFromDrawerOpenAndReturnHome() {
         compose.setContent { KnowledgeTheme { KnowledgeApp() } }
-        compose.onNodeWithTag("my_entry").performClick()
+        openDrawer()
         compose.onNodeWithText(text(R.string.offline_articles)).performClick()
         compose.onNodeWithContentDescription(text(R.string.back)).assertIsDisplayed()
         compose.onNodeWithContentDescription(text(R.string.back)).performClick()
-        compose.onNodeWithText(text(R.string.my_write_article)).assertIsDisplayed()
+        compose.onNodeWithTag("my_entry").assertIsDisplayed()
     }
 
     @Test
@@ -65,5 +77,11 @@ class AppNavigationTest {
         }
         compose.onNodeWithContentDescription(text(R.string.back)).assertIsDisplayed()
         compose.onNodeWithContentDescription(text(R.string.share)).assertIsDisplayed()
+    }
+
+    @Test
+    fun noBottomNavigationAnywhere() {
+        compose.setContent { KnowledgeTheme { KnowledgeApp() } }
+        compose.onAllNodesWithContentDescription(text(R.string.nav_home)).assertCountEquals(0)
     }
 }

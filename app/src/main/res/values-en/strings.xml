@@ -129,7 +129,6 @@
     <string name="save">Save</string>
     <string name="delete">Delete</string>
 
-    <string name="my_guest_title">Welcome to Knowledge</string>
     <string name="my_guest_login">Tap your avatar to sign in</string>
     <string name="my_followed_tags">Followed tags</string>
     <string name="my_write_article">Write article</string>
@@ -216,16 +215,13 @@
     <string name="login">Sign in to Qiita</string>
     <string name="logout">Sign out</string>
     <string name="login_title">Sign in to Qiita</string>
-    <string name="login_intro">Sign in with a Qiita personal access token. The token stays on this device and is encrypted.</string>
     <string name="login_token_label">Access token</string>
     <string name="login_token_hint">Paste your 40-character token</string>
-    <string name="login_help">Create a token in Qiita Settings → Applications with the read_qiita and write_qiita scopes.</string>
     <string name="login_open_settings">Open Qiita settings</string>
     <string name="login_action">Sign in</string>
     <string name="login_cancel">Cancel</string>
     <string name="login_invalid">The token is invalid or expired</string>
     <string name="login_failed">Sign-in failed: %1$s</string>
-    <string name="login_success">Signed in</string>
     <string name="login_required">Sign in required</string>
     <string name="login_required_action">Sign in</string>
     <string name="logout_confirm_title">Sign out</string>

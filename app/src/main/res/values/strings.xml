@@ -129,7 +129,6 @@
     <string name="save">保存</string>
     <string name="delete">删除</string>
 
-    <string name="my_guest_title">欢迎使用 Knowledge</string>
     <string name="my_guest_login">点击头像登录</string>
     <string name="my_followed_tags">关注的标签</string>
     <string name="my_write_article">写文章</string>
@@ -216,16 +215,13 @@
     <string name="login">登录 Qiita</string>
     <string name="logout">退出登录</string>
     <string name="login_title">登录 Qiita</string>
-    <string name="login_intro">使用 Qiita 个人访问令牌登录。令牌只保存在本机，并会加密存储。</string>
     <string name="login_token_label">访问令牌</string>
     <string name="login_token_hint">粘贴 40 位访问令牌</string>
-    <string name="login_help">在 Qiita 的「设置 → 应用」中创建令牌，需要 read_qiita 与 write_qiita 权限。</string>
     <string name="login_open_settings">打开 Qiita 设置</string>
     <string name="login_action">登录</string>
     <string name="login_cancel">取消</string>
     <string name="login_invalid">令牌无效或已过期</string>
     <string name="login_failed">登录失败：%1$s</string>
-    <string name="login_success">已登录</string>
     <string name="login_required">请先登录</string>
     <string name="login_required_action">去登录</string>
     <string name="logout_confirm_title">退出登录</string>

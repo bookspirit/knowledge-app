@@ -1,6 +1,7 @@
 ﻿package io.github.bookspirit.knowledge.ui.my
 
-import android.net.Uri
+import android.content.res.Resources
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.List
@@ -52,24 +53,22 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavHostController
 import io.github.bookspirit.knowledge.BuildConfig
 import io.github.bookspirit.knowledge.R
 import io.github.bookspirit.knowledge.data.SessionState
 import io.github.bookspirit.knowledge.qiita.QiitaUser
-import io.github.bookspirit.knowledge.ui.KnowledgeDestination
-import io.github.bookspirit.knowledge.ui.common.KnowledgeTopBar
 import io.github.bookspirit.knowledge.ui.common.PreviewData
 import io.github.bookspirit.knowledge.ui.common.UserAvatar
 import io.github.bookspirit.knowledge.ui.theme.KnowledgeTheme
 
 /**
- * Account page. Uses the profile header from the user page, then a flat list:
- * account-bound features directly under the header and account-independent ones last.
+ * Account drawer content. Account statistics stay inline with the profile header,
+ * account-only shortcuts sit directly below it, and general features come last.
  */
 @Composable
 fun MyScreen(
-    navController: NavHostController,
+    onClose: () -> Unit,
+    onOpenRoute: (String) -> Unit,
     viewModel: MyViewModel = viewModel(),
 ) {
     val session by viewModel.sessionState.collectAsStateWithLifecycle()
@@ -90,23 +89,23 @@ fun MyScreen(
         MyContent(
             user = user,
             onLogin = viewModel::showLogin,
-            onPostsClick = { navController.navigate("myArticles?kind=articles") },
-            onStocksClick = { navController.navigate("myArticles?kind=stocks") },
+            onPostsClick = { onOpenRoute("myArticles?kind=articles") },
+            onStocksClick = { onOpenRoute("myArticles?kind=stocks") },
+            onFollowedTagsClick = { onOpenRoute("followedTags") },
             onFollowersClick = {
-                user?.let { navController.navigate("connections?userId=${Uri.encode(it.id)}&kind=followers") }
+                user?.let { onOpenRoute("connections?userId=${android.net.Uri.encode(it.id)}&kind=followers") }
             },
             onFolloweesClick = {
-                user?.let { navController.navigate("connections?userId=${Uri.encode(it.id)}&kind=followees") }
+                user?.let { onOpenRoute("connections?userId=${android.net.Uri.encode(it.id)}&kind=followees") }
             },
-            onSettingsClick = { navController.navigate(KnowledgeDestination.Settings.route) },
+            onSettingsClick = { onOpenRoute("settings") },
             onAboutClick = { showAbout = true },
             onLogoutClick = { showLogoutConfirm = true },
-            onBack = { navController.popBackStack() },
-            onFollowedTagsClick = { navController.navigate(KnowledgeDestination.FollowedTags.route) },
-            onReadingHistoryClick = { navController.navigate(KnowledgeDestination.ReadingHistory.route) },
-            onOfflineArticlesClick = { navController.navigate(KnowledgeDestination.OfflineArticles.route) },
-            onCreateClick = { navController.navigate("editor?draftId=") },
-            onDraftsClick = { navController.navigate(KnowledgeDestination.Drafts.route) },
+            onClose = onClose,
+            onReadingHistoryClick = { onOpenRoute("readingHistory") },
+            onOfflineArticlesClick = { onOpenRoute("offlineArticles") },
+            onCreateClick = { onOpenRoute("editor?draftId=") },
+            onDraftsClick = { onOpenRoute("drafts") },
         )
         SnackbarHost(
             hostState = snackbar,
@@ -162,73 +161,50 @@ fun MyContent(
     onLogin: () -> Unit,
     onPostsClick: () -> Unit,
     onStocksClick: () -> Unit,
+    onFollowedTagsClick: () -> Unit,
     onFollowersClick: () -> Unit,
     onFolloweesClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onAboutClick: () -> Unit,
     onLogoutClick: () -> Unit,
-    onBack: (() -> Unit)? = null,
-    onFollowedTagsClick: () -> Unit = {},
+    onClose: () -> Unit = {},
     onReadingHistoryClick: () -> Unit = {},
     onOfflineArticlesClick: () -> Unit = {},
     onCreateClick: () -> Unit = {},
     onDraftsClick: () -> Unit = {},
 ) {
-    Column(Modifier.fillMaxSize().navigationBarsPadding()) {
-        KnowledgeTopBar(
-            title = stringResource(R.string.nav_my),
-            onBack = onBack,
-            actions = {
-                IconButton(onClick = onSettingsClick, modifier = Modifier.testTag("settings_entry")) {
-                    Icon(
-                        Icons.Filled.Settings,
-                        contentDescription = stringResource(R.string.my_tab_settings),
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-            },
+    Column(Modifier.fillMaxSize()) {
+        DrawerHeader(
+            onSettingsClick = onSettingsClick,
+            onClose = onClose,
         )
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            AccountHeader(
+            AccountBlock(
                 user = user,
                 onLogin = onLogin,
+                onPostsClick = onPostsClick,
                 onFollowersClick = onFollowersClick,
                 onFolloweesClick = onFolloweesClick,
                 onLogoutClick = onLogoutClick,
             )
 
             if (user != null) {
-                FlatDivider()
-                FeatureRow(
-                    icon = Icons.AutoMirrored.Filled.List,
-                    title = stringResource(R.string.my_tab_posts),
-                    count = user.itemsCount,
-                    onClick = onPostsClick,
-                )
-                FlatDivider()
-                FeatureRow(
-                    icon = Icons.Filled.Star,
-                    title = stringResource(R.string.my_tab_stocks),
-                    onClick = onStocksClick,
-                )
-                FlatDivider()
-                FeatureRow(
-                    icon = Icons.Filled.Star,
-                    title = stringResource(R.string.my_followed_tags),
-                    onClick = onFollowedTagsClick,
+                SegmentRow(
+                    firstLabel = stringResource(R.string.my_tab_stocks),
+                    onFirst = onStocksClick,
+                    secondLabel = stringResource(R.string.my_followed_tags),
+                    onSecond = onFollowedTagsClick,
                 )
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(8.dp))
+            FeatureRow(Icons.Filled.Edit, stringResource(R.string.my_write_article), onCreateClick)
             FlatDivider()
-
-            FeatureRow(Icons.Filled.Edit, stringResource(R.string.my_write_article), onClick = onCreateClick)
+            FeatureRow(Icons.Filled.List, stringResource(R.string.drafts_title), onDraftsClick)
             FlatDivider()
-            FeatureRow(Icons.Filled.List, stringResource(R.string.drafts_title), onClick = onDraftsClick)
+            FeatureRow(Icons.AutoMirrored.Filled.List, stringResource(R.string.reading_history), onReadingHistoryClick)
             FlatDivider()
-            FeatureRow(Icons.AutoMirrored.Filled.List, stringResource(R.string.reading_history), onClick = onReadingHistoryClick)
-            FlatDivider()
-            FeatureRow(Icons.Filled.Star, stringResource(R.string.offline_articles), onClick = onOfflineArticlesClick)
+            FeatureRow(Icons.Filled.Star, stringResource(R.string.offline_articles), onOfflineArticlesClick)
             FlatDivider()
             FeatureRow(
                 icon = Icons.Filled.Info,
@@ -237,15 +213,45 @@ fun MyContent(
                 showChevron = false,
             )
             FlatDivider()
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(12.dp))
         }
     }
 }
 
 @Composable
-private fun AccountHeader(
+private fun DrawerHeader(onSettingsClick: () -> Unit, onClose: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp, top = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.nav_my),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f),
+        )
+        IconButton(onClick = onSettingsClick, modifier = Modifier.testTag("settings_entry")) {
+            Icon(
+                Icons.Filled.Settings,
+                contentDescription = stringResource(R.string.my_tab_settings),
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        IconButton(onClick = onClose, modifier = Modifier.testTag("close_account")) {
+            Icon(
+                Icons.Filled.Close,
+                contentDescription = stringResource(R.string.close),
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun AccountBlock(
     user: QiitaUser?,
     onLogin: () -> Unit,
+    onPostsClick: () -> Unit,
     onFollowersClick: () -> Unit,
     onFolloweesClick: () -> Unit,
     onLogoutClick: () -> Unit,
@@ -254,10 +260,10 @@ private fun AccountHeader(
         modifier = Modifier
             .fillMaxWidth()
             .then(if (user == null) Modifier.clickable(onClick = onLogin) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 20.dp, vertical = 12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            UserAvatar(user = user, size = 64.dp)
+            UserAvatar(user = user, size = 60.dp)
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -268,11 +274,13 @@ private fun AccountHeader(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    text = user?.let { "@${it.id}" } ?: stringResource(R.string.my_guest_title),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                if (user != null) {
+                    Text(
+                        text = "@${user.id}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             if (user != null) {
                 IconButton(onClick = onLogoutClick, modifier = Modifier.testTag("logout_action")) {
@@ -283,8 +291,6 @@ private fun AccountHeader(
                         modifier = Modifier.size(20.dp),
                     )
                 }
-            } else {
-                TextButton(onClick = onLogin) { Text(stringResource(R.string.login)) }
             }
         }
 
@@ -300,17 +306,18 @@ private fun AccountHeader(
         }
 
         if (user != null) {
-            Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                HeaderStat(user.followersCount, stringResource(R.string.stat_followers), onFollowersClick)
-                HeaderStat(user.followeesCount, stringResource(R.string.stat_followees), onFolloweesClick)
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                InlineStat(user.itemsCount, stringResource(R.string.stat_posts), onPostsClick)
+                InlineStat(user.followersCount, stringResource(R.string.stat_followers), onFollowersClick)
+                InlineStat(user.followeesCount, stringResource(R.string.stat_followees), onFolloweesClick)
             }
         }
     }
 }
 
 @Composable
-private fun HeaderStat(value: Int, label: String, onClick: () -> Unit) {
+private fun InlineStat(value: Int, label: String, onClick: () -> Unit) {
     Row(
         modifier = Modifier.clickable(onClick = onClick).padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -329,16 +336,43 @@ private fun HeaderStat(value: Int, label: String, onClick: () -> Unit) {
     }
 }
 
+/** Two equal-width cells with a single divider in the middle and no outer borders. */
+@Composable
+private fun SegmentRow(firstLabel: String, onFirst: () -> Unit, secondLabel: String, onSecond: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SegmentCell(firstLabel, onFirst, Modifier.weight(1f))
+        Box(
+            Modifier
+                .width(1.dp)
+                .height(20.dp)
+                .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+        )
+        SegmentCell(secondLabel, onSecond, Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun SegmentCell(label: String, onClick: () -> Unit, modifier: Modifier) {
+    Box(
+        modifier = modifier.clickable(onClick = onClick).padding(vertical = 12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text = label, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
 @Composable
 private fun FeatureRow(
     icon: ImageVector,
     title: String,
     onClick: () -> Unit,
-    count: Int? = null,
     showChevron: Boolean = true,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -352,13 +386,6 @@ private fun FeatureRow(
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
         )
-        if (count != null) {
-            Text(
-                text = count.toString(),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
         if (showChevron) {
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,
@@ -373,7 +400,7 @@ private fun FeatureRow(
 @Composable
 private fun FlatDivider() {
     HorizontalDivider(
-        modifier = Modifier.padding(horizontal = 16.dp),
+        modifier = Modifier.padding(horizontal = 20.dp),
         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
     )
 }
@@ -382,7 +409,7 @@ private fun FlatDivider() {
 @Composable
 private fun MyContentPreview() {
     KnowledgeTheme {
-        MyContent(PreviewData.user, {}, {}, {}, {}, {}, {}, {}, {})
+        MyContent(PreviewData.user, {}, {}, {}, {}, {}, {}, {}, {}, {})
     }
 }
 
@@ -390,6 +417,6 @@ private fun MyContentPreview() {
 @Composable
 private fun GuestContentPreview() {
     KnowledgeTheme {
-        MyContent(null, {}, {}, {}, {}, {}, {}, {}, {})
+        MyContent(null, {}, {}, {}, {}, {}, {}, {}, {}, {})
     }
 }

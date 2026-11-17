@@ -1,4 +1,4 @@
-package io.github.bookspirit.knowledge.ui.tag
+﻿package io.github.bookspirit.knowledge.ui.tag
 
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
@@ -52,6 +52,7 @@ import io.github.bookspirit.knowledge.ui.common.ArticleList
 import io.github.bookspirit.knowledge.ui.common.ErrorView
 import io.github.bookspirit.knowledge.ui.common.KnowledgeTopBar
 import io.github.bookspirit.knowledge.ui.common.LoadingView
+import io.github.bookspirit.knowledge.ui.common.LocalOpenAccount
 import io.github.bookspirit.knowledge.ui.common.LoginRequiredDialog
 import io.github.bookspirit.knowledge.ui.common.PreviewData
 import io.github.bookspirit.knowledge.ui.common.PullRefreshBox
@@ -64,6 +65,7 @@ fun TagScreen(navController: NavHostController, tagId: String, viewModel: TagVie
     val session by viewModel.session.collectAsStateWithLifecycle()
     val account = (session as? SessionState.LoggedIn)?.user?.id
     var showLogin by remember { mutableStateOf(false) }
+    val openAccount = LocalOpenAccount.current
     LaunchedEffect(tagId) { viewModel.controller.load(tagId) }
     LaunchedEffect(account) { showLogin = false }
     TagContent(
@@ -83,7 +85,7 @@ fun TagScreen(navController: NavHostController, tagId: String, viewModel: TagVie
             onDismiss = { showLogin = false },
             onLogin = {
                 showLogin = false
-                navController.navigate("my")
+                openAccount()
             },
         )
     }

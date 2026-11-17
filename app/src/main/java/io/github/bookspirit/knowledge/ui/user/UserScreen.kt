@@ -79,12 +79,12 @@ fun UserScreen(
 
     val isLoggedIn = session is SessionState.LoggedIn
     val viewerId = (session as? SessionState.LoggedIn)?.user?.id
+    val openAccount = io.github.bookspirit.knowledge.ui.common.LocalOpenAccount.current
     val redirectToAccount = shouldOpenAccountPage(viewerId, userId)
     LaunchedEffect(redirectToAccount) {
         if (redirectToAccount) {
-            navController.navigate(io.github.bookspirit.knowledge.ui.KnowledgeDestination.My.route) {
-                launchSingleTop = true
-            }
+            navController.popBackStack()
+            openAccount()
         }
     }
     if (redirectToAccount) {
@@ -144,7 +144,7 @@ fun UserScreen(
             onDismiss = { showLogin = false },
             onLogin = {
                 showLogin = false
-                navController.navigate("my")
+                openAccount()
             },
         )
     }

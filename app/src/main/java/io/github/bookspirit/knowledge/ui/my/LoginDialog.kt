@@ -48,12 +48,6 @@ internal fun LoginDialog(
         title = { Text(stringResource(R.string.login_title)) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Text(
-                    text = stringResource(R.string.login_intro),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(12.dp))
                 OutlinedTextField(
                     value = token,
                     onValueChange = { token = it },
@@ -72,12 +66,6 @@ internal fun LoginDialog(
                             Text(stringResource(if (visible) R.string.hide else R.string.show))
                         }
                     },
-                )
-                Text(
-                    text = stringResource(R.string.login_help),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp),
                 )
                 TextButton(onClick = {
                     runCatching {

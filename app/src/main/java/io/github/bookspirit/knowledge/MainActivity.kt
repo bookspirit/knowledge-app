@@ -1,20 +1,27 @@
 package io.github.bookspirit.knowledge
 
-import android.os.Bundle
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
@@ -22,25 +29,27 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import io.github.bookspirit.knowledge.ui.KnowledgeDestination
-import io.github.bookspirit.knowledge.ui.detail.DetailScreen
-import io.github.bookspirit.knowledge.ui.home.HomeScreen
-import io.github.bookspirit.knowledge.ui.my.MyScreen
-import io.github.bookspirit.knowledge.ui.my.SettingsScreen
-import io.github.bookspirit.knowledge.ui.my.ReadingHistoryScreen
-import io.github.bookspirit.knowledge.ui.my.OfflineArticlesScreen
-import io.github.bookspirit.knowledge.ui.my.MyArticlesScreen
-import io.github.bookspirit.knowledge.ui.create.ArticleEditorScreen
-import io.github.bookspirit.knowledge.ui.create.DraftsScreen
-import io.github.bookspirit.knowledge.ui.search.SearchScreen
-import io.github.bookspirit.knowledge.ui.tag.TagScreen
-import io.github.bookspirit.knowledge.ui.tag.FollowedTagsScreen
-import io.github.bookspirit.knowledge.ui.theme.KnowledgeTheme
-import io.github.bookspirit.knowledge.ui.user.UserScreen
-import io.github.bookspirit.knowledge.ui.user.ConnectionKind
-import io.github.bookspirit.knowledge.ui.user.ConnectionsScreen
 import io.github.bookspirit.knowledge.navigation.QiitaArticleLink
 import io.github.bookspirit.knowledge.navigation.QiitaArticleLinkParser
+import io.github.bookspirit.knowledge.ui.KnowledgeDestination
+import io.github.bookspirit.knowledge.ui.common.LocalOpenAccount
+import io.github.bookspirit.knowledge.ui.create.ArticleEditorScreen
+import io.github.bookspirit.knowledge.ui.create.DraftsScreen
+import io.github.bookspirit.knowledge.ui.detail.DetailScreen
+import io.github.bookspirit.knowledge.ui.home.HomeScreen
+import io.github.bookspirit.knowledge.ui.my.MyArticlesScreen
+import io.github.bookspirit.knowledge.ui.my.MyScreen
+import io.github.bookspirit.knowledge.ui.my.OfflineArticlesScreen
+import io.github.bookspirit.knowledge.ui.my.ReadingHistoryScreen
+import io.github.bookspirit.knowledge.ui.my.SettingsScreen
+import io.github.bookspirit.knowledge.ui.search.SearchScreen
+import io.github.bookspirit.knowledge.ui.tag.FollowedTagsScreen
+import io.github.bookspirit.knowledge.ui.tag.TagScreen
+import io.github.bookspirit.knowledge.ui.theme.KnowledgeTheme
+import io.github.bookspirit.knowledge.ui.user.ConnectionKind
+import io.github.bookspirit.knowledge.ui.user.ConnectionsScreen
+import io.github.bookspirit.knowledge.ui.user.UserScreen
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private var externalLink by mutableStateOf<ExternalArticleRequest?>(null)
@@ -88,6 +97,10 @@ data class ExternalArticleRequest(val sequence: Long, val article: QiitaArticleL
 @Composable
 fun KnowledgeApp(externalArticle: ExternalArticleRequest? = null) {
     val navController = rememberNavController()
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+    val openAccount: () -> Unit = { scope.launch { drawerState.open() } }
+
     LaunchedEffect(externalArticle?.sequence) {
         externalArticle?.let { request ->
             navController.navigate("detail?itemId=${Uri.encode(request.article.itemId)}") {
@@ -95,118 +108,136 @@ fun KnowledgeApp(externalArticle: ExternalArticleRequest? = null) {
             }
         }
     }
+    BackHandler(enabled = drawerState.isOpen) {
+        scope.launch { drawerState.close() }
+    }
 
-    Scaffold(
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-    ) { innerPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = KnowledgeDestination.Home.route,
-            modifier = Modifier.padding(innerPadding),
+    CompositionLocalProvider(LocalOpenAccount provides openAccount) {
+        ModalNavigationDrawer(
+            drawerState = drawerState,
+            gesturesEnabled = drawerState.isOpen,
+            drawerContent = {
+                ModalDrawerSheet {
+                    MyScreen(
+                        onClose = { scope.launch { drawerState.close() } },
+                        onOpenRoute = { route ->
+                            scope.launch { drawerState.close() }
+                            navController.navigate(route) { launchSingleTop = true }
+                        },
+                    )
+                }
+            },
         ) {
-            composable(KnowledgeDestination.Home.route) {
-                HomeScreen(navController)
-            }
-            composable(KnowledgeDestination.My.route) {
-                MyScreen(navController)
-            }
-            composable(KnowledgeDestination.Settings.route) {
-                SettingsScreen(navController)
-            }
-            composable(KnowledgeDestination.ReadingHistory.route) {
-                ReadingHistoryScreen(navController)
-            }
-            composable(KnowledgeDestination.OfflineArticles.route) {
-                OfflineArticlesScreen(navController)
-            }
-            composable(KnowledgeDestination.Drafts.route) {
-                DraftsScreen(navController)
-            }
-            composable(
-                route = KnowledgeDestination.Editor.route,
-                arguments = listOf(navArgument("draftId") {
-                    type = NavType.StringType
-                    defaultValue = ""
-                }),
-            ) { entry ->
-                ArticleEditorScreen(
+            Scaffold(
+                contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            ) { innerPadding ->
+                NavHost(
                     navController = navController,
-                    draftId = entry.arguments?.getString("draftId").orEmpty(),
-                )
-            }
-            composable(KnowledgeDestination.FollowedTags.route) {
-                FollowedTagsScreen(navController)
-            }
-            composable(
-                route = KnowledgeDestination.Tag.route,
-                arguments = listOf(navArgument("tagId") { type = NavType.StringType }),
-            ) { entry ->
-                TagScreen(navController, tagId = entry.arguments?.getString("tagId").orEmpty())
-            }
-            composable(
-                route = KnowledgeDestination.Connections.route,
-                arguments = listOf(
-                    navArgument("userId") { type = NavType.StringType },
-                    navArgument("kind") { type = NavType.StringType },
-                ),
-            ) { entry ->
-                ConnectionsScreen(
-                    navController = navController,
-                    userId = entry.arguments?.getString("userId").orEmpty(),
-                    kind = ConnectionKind.fromRoute(entry.arguments?.getString("kind").orEmpty()),
-                )
-            }
-            composable(
-                route = KnowledgeDestination.MyContent.route,
-                arguments = listOf(navArgument("kind") {
-                    type = NavType.StringType
-                    defaultValue = "articles"
-                }),
-            ) { entry ->
-                MyArticlesScreen(
-                    navController = navController,
-                    stocks = entry.arguments?.getString("kind") == "stocks",
-                )
-            }
-            composable(
-                route = KnowledgeDestination.Search.route,
-                arguments = listOf(
-                    navArgument("query") {
-                        type = NavType.StringType
-                        defaultValue = ""
-                    },
-                ),
-            ) { entry ->
-                SearchScreen(
-                    navController = navController,
-                    initialQuery = entry.arguments?.getString("query").orEmpty(),
-                )
-            }
-            composable(
-                route = KnowledgeDestination.Detail.route,
-                arguments = listOf(
-                    navArgument("itemId") {
-                        type = NavType.StringType
-                    },
-                ),
-            ) { entry ->
-                DetailScreen(
-                    navController = navController,
-                    itemId = entry.arguments?.getString("itemId").orEmpty(),
-                )
-            }
-            composable(
-                route = KnowledgeDestination.User.route,
-                arguments = listOf(
-                    navArgument("userId") {
-                        type = NavType.StringType
-                    },
-                ),
-            ) { entry ->
-                UserScreen(
-                    navController = navController,
-                    userId = entry.arguments?.getString("userId").orEmpty(),
-                )
+                    startDestination = KnowledgeDestination.Home.route,
+                    modifier = Modifier.padding(innerPadding),
+                ) {
+                    composable(KnowledgeDestination.Home.route) {
+                        HomeScreen(navController)
+                    }
+                    composable(KnowledgeDestination.Settings.route) {
+                        SettingsScreen(navController)
+                    }
+                    composable(KnowledgeDestination.FollowedTags.route) {
+                        FollowedTagsScreen(navController)
+                    }
+                    composable(KnowledgeDestination.ReadingHistory.route) {
+                        ReadingHistoryScreen(navController)
+                    }
+                    composable(KnowledgeDestination.OfflineArticles.route) {
+                        OfflineArticlesScreen(navController)
+                    }
+                    composable(KnowledgeDestination.Drafts.route) {
+                        DraftsScreen(navController)
+                    }
+                    composable(
+                        route = KnowledgeDestination.Editor.route,
+                        arguments = listOf(navArgument("draftId") {
+                            type = NavType.StringType
+                            defaultValue = ""
+                        }),
+                    ) { entry ->
+                        ArticleEditorScreen(
+                            navController = navController,
+                            draftId = entry.arguments?.getString("draftId").orEmpty(),
+                        )
+                    }
+                    composable(
+                        route = KnowledgeDestination.MyContent.route,
+                        arguments = listOf(navArgument("kind") {
+                            type = NavType.StringType
+                            defaultValue = "articles"
+                        }),
+                    ) { entry ->
+                        MyArticlesScreen(
+                            navController = navController,
+                            stocks = entry.arguments?.getString("kind") == "stocks",
+                        )
+                    }
+                    composable(
+                        route = KnowledgeDestination.Tag.route,
+                        arguments = listOf(navArgument("tagId") { type = NavType.StringType }),
+                    ) { entry ->
+                        TagScreen(navController, tagId = entry.arguments?.getString("tagId").orEmpty())
+                    }
+                    composable(
+                        route = KnowledgeDestination.Connections.route,
+                        arguments = listOf(
+                            navArgument("userId") { type = NavType.StringType },
+                            navArgument("kind") { type = NavType.StringType },
+                        ),
+                    ) { entry ->
+                        ConnectionsScreen(
+                            navController = navController,
+                            userId = entry.arguments?.getString("userId").orEmpty(),
+                            kind = ConnectionKind.fromRoute(entry.arguments?.getString("kind").orEmpty()),
+                        )
+                    }
+                    composable(
+                        route = KnowledgeDestination.Search.route,
+                        arguments = listOf(
+                            navArgument("query") {
+                                type = NavType.StringType
+                                defaultValue = ""
+                            },
+                        ),
+                    ) { entry ->
+                        SearchScreen(
+                            navController = navController,
+                            initialQuery = entry.arguments?.getString("query").orEmpty(),
+                        )
+                    }
+                    composable(
+                        route = KnowledgeDestination.Detail.route,
+                        arguments = listOf(
+                            navArgument("itemId") {
+                                type = NavType.StringType
+                            },
+                        ),
+                    ) { entry ->
+                        DetailScreen(
+                            navController = navController,
+                            itemId = entry.arguments?.getString("itemId").orEmpty(),
+                        )
+                    }
+                    composable(
+                        route = KnowledgeDestination.User.route,
+                        arguments = listOf(
+                            navArgument("userId") {
+                                type = NavType.StringType
+                            },
+                        ),
+                    ) { entry ->
+                        UserScreen(
+                            navController = navController,
+                            userId = entry.arguments?.getString("userId").orEmpty(),
+                        )
+                    }
+                }
             }
         }
     }

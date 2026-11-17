@@ -1,4 +1,4 @@
-package io.github.bookspirit.knowledge.ui.detail
+﻿package io.github.bookspirit.knowledge.ui.detail
 
 import android.content.Context
 import android.content.Intent
@@ -90,6 +90,7 @@ import io.github.bookspirit.knowledge.ui.common.KnowledgeTopBar
 import io.github.bookspirit.knowledge.ui.common.LoadingView
 import io.github.bookspirit.knowledge.ui.common.LoginRequiredDialog
 import io.github.bookspirit.knowledge.ui.common.ImmersiveNavigationBars
+import io.github.bookspirit.knowledge.ui.common.LocalOpenAccount
 import io.github.bookspirit.knowledge.ui.common.PreviewData
 import io.github.bookspirit.knowledge.ui.common.RelativeTimeText
 import io.github.bookspirit.knowledge.ui.common.TagChips
@@ -160,6 +161,7 @@ fun DetailScreen(
     }
 
     val isLoggedIn = session is SessionState.LoggedIn
+    val openAccount = LocalOpenAccount.current
     val loginForLike = stringResource(R.string.login_to_like)
     val loginForStock = stringResource(R.string.login_to_stock)
     ImmersiveNavigationBars()
@@ -268,7 +270,7 @@ fun DetailScreen(
             onEditComment = viewModel.commentManager::edit,
             onDeleteComment = viewModel.commentManager::requestDelete,
             commentActionPending = commentManagement.busy,
-            onLoginToComment = { navController.navigate("my") },
+            onLoginToComment = { openAccount() },
             listState = detailListState,
         )
     }
@@ -298,7 +300,7 @@ fun DetailScreen(
             onDismiss = { loginPrompt = null },
             onLogin = {
                 loginPrompt = null
-                navController.navigate("my")
+                openAccount()
             },
         )
     }

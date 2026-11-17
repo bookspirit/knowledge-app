@@ -63,7 +63,6 @@ class MyViewModel(application: Application) : AndroidViewModel(application) {
                 is ApiResult.Success -> {
                     container.session.signIn(trimmed, result.data)
                     _login.value = LoginUiState()
-                    _messages.emit(getApplication<Application>().getString(R.string.login_success))
                 }
                 is ApiResult.Failure -> {
                     val message = if (result.code == 401) {

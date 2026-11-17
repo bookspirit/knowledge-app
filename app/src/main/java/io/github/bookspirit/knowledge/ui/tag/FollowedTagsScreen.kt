@@ -1,4 +1,4 @@
-package io.github.bookspirit.knowledge.ui.tag
+﻿package io.github.bookspirit.knowledge.ui.tag
 
 import android.net.Uri
 import androidx.compose.foundation.clickable
@@ -47,6 +47,7 @@ import io.github.bookspirit.knowledge.ui.common.ErrorView
 import io.github.bookspirit.knowledge.ui.common.KnowledgeTopBar
 import io.github.bookspirit.knowledge.ui.common.ListFooter
 import io.github.bookspirit.knowledge.ui.common.LoadingView
+import io.github.bookspirit.knowledge.ui.common.LocalOpenAccount
 import io.github.bookspirit.knowledge.ui.common.PreviewData
 import io.github.bookspirit.knowledge.ui.common.PullRefreshBox
 import io.github.bookspirit.knowledge.ui.theme.KnowledgeTheme
@@ -56,6 +57,7 @@ fun FollowedTagsScreen(navController: NavHostController, viewModel: FollowedTags
     val state by viewModel.controller.state.collectAsStateWithLifecycle()
     val owner by viewModel.controller.ownerId.collectAsStateWithLifecycle()
     val session by viewModel.session.collectAsStateWithLifecycle()
+    val openAccount = LocalOpenAccount.current
     val userId = (session as? SessionState.LoggedIn)?.user?.id
     LifecycleResumeEffect(viewModel) {
         viewModel.controller.refresh()
@@ -65,7 +67,7 @@ fun FollowedTagsScreen(navController: NavHostController, viewModel: FollowedTags
         signedIn = userId != null,
         state = if (owner == userId) state else PagingUiState(initialLoading = true),
         onBack = { navController.popBackStack() },
-        onLogin = { navController.navigate("my") },
+        onLogin = { openAccount() },
         onRefresh = viewModel.controller::refresh,
         onRetry = viewModel.controller::retry,
         onLoadMore = viewModel.controller::loadMore,

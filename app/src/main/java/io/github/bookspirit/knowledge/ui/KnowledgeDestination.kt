@@ -2,7 +2,6 @@ package io.github.bookspirit.knowledge.ui
 
 enum class KnowledgeDestination(val route: String) {
     Home("home"),
-    My("my"),
     Settings("settings"),
     Tag("tag?tagId={tagId}"),
     FollowedTags("followedTags"),

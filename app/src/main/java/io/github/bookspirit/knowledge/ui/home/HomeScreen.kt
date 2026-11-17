@@ -1,4 +1,4 @@
-package io.github.bookspirit.knowledge.ui.home
+﻿package io.github.bookspirit.knowledge.ui.home
 
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -46,6 +46,7 @@ import io.github.bookspirit.knowledge.qiita.QiitaTagSummary
 import io.github.bookspirit.knowledge.qiita.QiitaUser
 import io.github.bookspirit.knowledge.ui.common.ArticleList
 import io.github.bookspirit.knowledge.ui.common.CompactSearchBar
+import io.github.bookspirit.knowledge.ui.common.LocalOpenAccount
 import io.github.bookspirit.knowledge.ui.common.PreviewData
 import io.github.bookspirit.knowledge.ui.common.PullRefreshBox
 import io.github.bookspirit.knowledge.ui.common.SearchFocusPanel
@@ -66,6 +67,7 @@ fun HomeScreen(
     val recentSearches by app.container.preferences.recentSearches.collectAsStateWithLifecycle()
     val session by app.container.session.state.collectAsStateWithLifecycle()
     val focusManager = LocalFocusManager.current
+    val openAccount = LocalOpenAccount.current
 
     var searchText by rememberSaveable { mutableStateOf("") }
     var searchFocused by remember { mutableStateOf(false) }
@@ -111,7 +113,7 @@ fun HomeScreen(
         user = (session as? SessionState.LoggedIn)?.user,
         onMyClick = {
             dismissSearch()
-            navController.navigate("my") { launchSingleTop = true }
+            openAccount()
         },
     )
 }

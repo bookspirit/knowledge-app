@@ -27,7 +27,7 @@ class MyScreenTest {
     private fun text(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
     @Test
-    fun guestOnlySeesAccountIndependentFeatures() {
+    fun guestSeesOnlyTheAvatarHintAndGeneralFeatures() {
         var loginClicked = false
         var settingsClicked = false
         var aboutClicked = false
@@ -36,7 +36,7 @@ class MyScreenTest {
                 MyContent(
                     null,
                     { loginClicked = true },
-                    {}, {}, {}, {},
+                    {}, {}, {}, {}, {},
                     { settingsClicked = true },
                     { aboutClicked = true },
                     {},
@@ -47,7 +47,8 @@ class MyScreenTest {
         compose.onNodeWithTag("settings_entry").performClick()
         compose.onNodeWithText(text(R.string.settings_about)).performClick()
         compose.onNodeWithText(text(R.string.my_write_article)).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.drafts_title)).assertIsDisplayed()
+        // No separate "sign in" button and no extra welcome copy.
+        compose.onAllNodesWithText(text(R.string.login)).assertCountEquals(0)
         compose.onAllNodesWithText(text(R.string.my_tab_posts)).assertCountEquals(0)
         compose.onAllNodesWithText(text(R.string.my_tab_stocks)).assertCountEquals(0)
         compose.onAllNodesWithText(text(R.string.my_followed_tags)).assertCountEquals(0)
@@ -60,30 +61,43 @@ class MyScreenTest {
     }
 
     @Test
-    fun accountContentSitsAboveGeneralFeaturesAndShowsCounts() {
+    fun articleCountSharesTheFollowerStatRow() {
         var posts = false
+        var followers = false
+        var followees = false
+        compose.setContent {
+            KnowledgeTheme {
+                MyContent(
+                    PreviewData.user, {}, { posts = true }, {}, {},
+                    { followers = true }, { followees = true }, {}, {}, {},
+                )
+            }
+        }
+        compose.onNodeWithText(PreviewData.user.itemsCount.toString()).performClick()
+        compose.onNodeWithText(PreviewData.user.followersCount.toString()).performClick()
+        compose.onNodeWithText(PreviewData.user.followeesCount.toString()).performClick()
+        compose.runOnIdle {
+            assertTrue(posts)
+            assertTrue(followers)
+            assertTrue(followees)
+        }
+    }
+
+    @Test
+    fun stocksAndFollowedTagsShareOneEqualWidthSegmentRow() {
         var stocks = false
         var tags = false
         compose.setContent {
             KnowledgeTheme {
                 MyContent(
-                    PreviewData.user,
-                    {},
-                    { posts = true },
-                    { stocks = true },
-                    {}, {},
-                    {}, {}, {},
-                    onFollowedTagsClick = { tags = true },
+                    PreviewData.user, {}, {}, { stocks = true }, { tags = true },
+                    {}, {}, {}, {}, {},
                 )
             }
         }
-        compose.onNodeWithText(text(R.string.my_tab_posts)).performClick()
         compose.onNodeWithText(text(R.string.my_tab_stocks)).performClick()
         compose.onNodeWithText(text(R.string.my_followed_tags)).performClick()
-        // Article count is rendered at the right of its row.
-        compose.onNodeWithText(PreviewData.user.itemsCount.toString()).assertIsDisplayed()
         compose.runOnIdle {
-            assertTrue(posts)
             assertTrue(stocks)
             assertTrue(tags)
         }
@@ -93,7 +107,7 @@ class MyScreenTest {
     fun logoutIsAnIconInsideTheAccountHeader() {
         var logout = false
         compose.setContent {
-            KnowledgeTheme { MyContent(PreviewData.user, {}, {}, {}, {}, {}, {}, {}, { logout = true }) }
+            KnowledgeTheme { MyContent(PreviewData.user, {}, {}, {}, {}, {}, {}, {}, {}, { logout = true }) }
         }
         compose.onNodeWithTag("logout_action").performClick()
         compose.onNodeWithContentDescription(text(R.string.logout)).assertIsDisplayed()
@@ -101,32 +115,13 @@ class MyScreenTest {
     }
 
     @Test
-    fun followerAndFolloweeCountsOpenConnectionLists() {
-        var followers = false
-        var followees = false
+    fun closeButtonDismissesTheDrawer() {
+        var closed = false
         compose.setContent {
-            KnowledgeTheme {
-                MyContent(PreviewData.user, {}, {}, {}, { followers = true }, { followees = true }, {}, {}, {})
-            }
+            KnowledgeTheme { MyContent(null, {}, {}, {}, {}, {}, {}, {}, {}, {}, onClose = { closed = true }) }
         }
-        compose.onNodeWithText(PreviewData.user.followersCount.toString()).performClick()
-        compose.onNodeWithText(PreviewData.user.followeesCount.toString()).performClick()
-        compose.runOnIdle {
-            assertEquals(true, followers)
-            assertEquals(true, followees)
-        }
-    }
-
-    @Test
-    fun settingsLiveInTheTopBar() {
-        var settingsClicked = false
-        compose.setContent {
-            KnowledgeTheme { MyContent(PreviewData.user, {}, {}, {}, {}, {}, { settingsClicked = true }, {}, {}) }
-        }
-        compose.onNodeWithContentDescription(text(R.string.my_tab_settings)).assertIsDisplayed()
-        compose.onNodeWithContentDescription(text(R.string.my_tab_settings)).performClick()
-        compose.onNodeWithText(text(R.string.my_write_article)).assertIsDisplayed()
-        compose.runOnIdle { assertTrue(settingsClicked) }
+        compose.onNodeWithTag("close_account").performClick()
+        compose.runOnIdle { assertTrue(closed) }
     }
 
     @Test
@@ -143,23 +138,10 @@ class MyScreenTest {
         compose.onNodeWithText(text(R.string.font_standard)).assertIsSelected()
         compose.onNodeWithText(text(R.string.theme_dark)).performClick()
         compose.onNodeWithText(text(R.string.font_large)).performClick()
-        compose.onAllNodesWithText(text(R.string.logout)).assertCountEquals(0)
         compose.onAllNodesWithText(text(R.string.settings_about)).assertCountEquals(0)
         compose.runOnIdle {
             assertEquals(ThemeMode.Dark, theme)
             assertEquals(1.15f, scale)
         }
-    }
-
-    @Test
-    fun myPageProvidesBackNavigationWithoutBottomTabs() {
-        var wentBack = false
-        compose.setContent {
-            KnowledgeTheme {
-                MyContent(null, {}, {}, {}, {}, {}, {}, {}, {}, onBack = { wentBack = true })
-            }
-        }
-        compose.onNodeWithContentDescription(text(R.string.back)).performClick()
-        compose.runOnIdle { assertTrue(wentBack) }
     }
 }
