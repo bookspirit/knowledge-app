@@ -9,6 +9,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.bookspirit.knowledge.KnowledgeApp
+import io.github.bookspirit.knowledge.ExternalArticleRequest
+import io.github.bookspirit.knowledge.navigation.QiitaArticleLink
 import io.github.bookspirit.knowledge.R
 import io.github.bookspirit.knowledge.ui.theme.KnowledgeTheme
 import org.junit.Rule
@@ -52,5 +54,16 @@ class AppNavigationTest {
         compose.onNodeWithText(text(R.string.offline_empty)).assertIsDisplayed()
         compose.onNodeWithContentDescription(text(R.string.back)).performClick()
         compose.onNodeWithText(text(R.string.my_management)).assertIsDisplayed()
+    }
+
+    @Test
+    fun externalArticleRequestNavigatesDirectlyToDetail() {
+        compose.setContent {
+            KnowledgeTheme {
+                KnowledgeApp(ExternalArticleRequest(1, QiitaArticleLink("0123456789abcdefabcd")))
+            }
+        }
+        compose.onNodeWithContentDescription(text(R.string.back)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(text(R.string.share)).assertIsDisplayed()
     }
 }

@@ -171,6 +171,7 @@
     <string name="offline_remove_article">Remove offline copy of %1$s</string>
     <string name="offline_size">%1$d articles · %2$s / 50 MiB</string>
     <string name="offline_saved_at">Saved %1$s</string>
+    <string name="external_link_unsupported">Unsupported link. Share a public qiita.com article URL.</string>
     <string name="offline_clear_action">Clear copies</string>
     <string name="offline_size_kib">%1$d KiB</string>
     <string name="offline_size_mib">%1$s MiB</string>

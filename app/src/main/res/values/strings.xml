@@ -171,6 +171,7 @@
     <string name="offline_remove_article">移除离线文章：%1$s</string>
     <string name="offline_size">%1$d 篇 · %2$s / 50 MiB</string>
     <string name="offline_saved_at">保存于 %1$s</string>
+    <string name="external_link_unsupported">无法识别此链接；请使用 qiita.com 的公开文章链接</string>
     <string name="offline_clear_action">确认清空</string>
     <string name="offline_size_kib">%1$d KiB</string>
     <string name="offline_size_mib">%1$s MiB</string>

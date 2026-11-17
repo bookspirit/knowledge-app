@@ -1,6 +1,9 @@
 package io.github.bookspirit.knowledge
 
 import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -9,6 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -33,24 +39,62 @@ import io.github.bookspirit.knowledge.ui.theme.KnowledgeTheme
 import io.github.bookspirit.knowledge.ui.user.UserScreen
 import io.github.bookspirit.knowledge.ui.user.ConnectionKind
 import io.github.bookspirit.knowledge.ui.user.ConnectionsScreen
+import io.github.bookspirit.knowledge.navigation.QiitaArticleLink
+import io.github.bookspirit.knowledge.navigation.QiitaArticleLinkParser
 
 class MainActivity : ComponentActivity() {
+    private var externalLink by mutableStateOf<ExternalArticleRequest?>(null)
+    private var externalLinkSequence = 0L
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        receiveExternalIntent(intent)
         setContent {
             val container = (application as KnowledgeApplication).container
             val themeMode by container.preferences.themeMode.collectAsStateWithLifecycle()
             KnowledgeTheme(themeMode = themeMode) {
-                KnowledgeApp()
+                KnowledgeApp(externalArticle = externalLink)
             }
         }
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        receiveExternalIntent(intent)
+    }
+
+    private fun receiveExternalIntent(intent: Intent?) {
+        val link = when (intent?.action) {
+            Intent.ACTION_VIEW -> QiitaArticleLinkParser.parseUrl(intent.dataString)
+            Intent.ACTION_SEND -> QiitaArticleLinkParser.parseSharedText(
+                intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+                    ?: intent.getCharSequenceExtra(Intent.EXTRA_HTML_TEXT)?.toString(),
+            )
+            else -> null
+        }
+        if (intent?.action !in setOf(Intent.ACTION_VIEW, Intent.ACTION_SEND)) return
+        if (link == null) {
+            Toast.makeText(this, R.string.external_link_unsupported, Toast.LENGTH_SHORT).show()
+            return
+        }
+        externalLink = ExternalArticleRequest(++externalLinkSequence, link)
+    }
 }
 
+data class ExternalArticleRequest(val sequence: Long, val article: QiitaArticleLink)
+
 @Composable
-fun KnowledgeApp() {
+fun KnowledgeApp(externalArticle: ExternalArticleRequest? = null) {
     val navController = rememberNavController()
+    LaunchedEffect(externalArticle?.sequence) {
+        externalArticle?.let { request ->
+            navController.navigate("detail?itemId=${Uri.encode(request.article.itemId)}") {
+                launchSingleTop = true
+            }
+        }
+    }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
