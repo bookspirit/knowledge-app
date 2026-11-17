@@ -108,7 +108,7 @@ internal fun ReadingHistoryContent(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(
-                            modifier = Modifier.weight(1f).clickable { onArticleClick(entry) }.padding(start = 16.dp, top = 14.dp, bottom = 14.dp),
+                            modifier = Modifier.weight(1f).clickable { onArticleClick(entry) }.padding(start = 16.dp, top = 10.dp, bottom = 10.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             Text(

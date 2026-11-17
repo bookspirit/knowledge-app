@@ -133,7 +133,7 @@ internal fun OfflineArticlesContent(
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(
                             Modifier.weight(1f).clickable { onArticleClick(entry) }
-                                .padding(start = 16.dp, top = 14.dp, bottom = 14.dp),
+                                .padding(start = 16.dp, top = 10.dp, bottom = 10.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             Text(entry.title.ifBlank { stringResource(R.string.history_untitled) }, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)

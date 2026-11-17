@@ -45,7 +45,7 @@ fun ArticleRow(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             UserAvatar(user = user, size = 24.dp)
@@ -72,7 +72,7 @@ fun ArticleRow(
             }
         }
 
-        Spacer(Modifier.size(8.dp))
+        Spacer(Modifier.size(6.dp))
 
         Text(
             text = item.title,
@@ -83,7 +83,7 @@ fun ArticleRow(
         )
 
         if (item.tags.isNotEmpty()) {
-            Spacer(Modifier.size(6.dp))
+            Spacer(Modifier.size(4.dp))
             Text(
                 text = item.tags.take(4).joinToString("   ") { "#${it.name}" },
                 style = MaterialTheme.typography.labelMedium,
@@ -93,7 +93,7 @@ fun ArticleRow(
             )
         }
 
-        Spacer(Modifier.size(10.dp))
+        Spacer(Modifier.size(8.dp))
 
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             CountLabel(Icons.Filled.FavoriteBorder, item.likesCount)

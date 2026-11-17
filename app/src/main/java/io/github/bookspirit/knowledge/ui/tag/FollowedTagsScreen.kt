@@ -121,7 +121,7 @@ internal fun FollowedTagsContent(
                         LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 16.dp)) {
                             itemsIndexed(state.items, key = { index, tag -> "${tag.id}-$index" }) { _, tag ->
                                 Row(
-                                    modifier = Modifier.fillMaxWidth().clickable(enabled = tag.id.isNotBlank()) { onTagClick(tag) }.padding(16.dp),
+                                    modifier = Modifier.fillMaxWidth().clickable(enabled = tag.id.isNotBlank()) { onTagClick(tag) }.padding(horizontal = 16.dp, vertical = 12.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     TagIcon(tag)

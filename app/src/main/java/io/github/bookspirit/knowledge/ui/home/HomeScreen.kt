@@ -212,7 +212,7 @@ private fun HomeHeader(
             .padding(horizontal = 8.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val myDescription = stringResource(R.string.nav_my)

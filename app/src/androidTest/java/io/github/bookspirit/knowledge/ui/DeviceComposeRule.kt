@@ -8,7 +8,8 @@ import org.junit.runner.Description
 import org.junit.runners.model.Statement
 
 /**
- * Bring the blank test host to the foreground before ActivityScenario launches it.
+ * Bring the blank test host to the foreground before ActivityScenario launches it,
+ * waking the screen first so a display timeout cannot make windows non-displayed mid-run.
  * Some OEM devices block that launch from an otherwise background instrumentation
  * process. Shell launch is scoped to the test APK's target; no app-op changes needed.
  */
@@ -24,13 +25,18 @@ private class ForegroundComposeRule(
                 val instrumentation = InstrumentationRegistry.getInstrumentation()
                 val packageName = instrumentation.targetContext.packageName
                 require(packageName.matches(Regex("[A-Za-z0-9_.]+")))
+                shell(instrumentation, "input keyevent KEYCODE_WAKEUP")
+                shell(instrumentation, "wm dismiss-keyguard")
                 val command = "am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $packageName/androidx.activity.ComponentActivity"
-                val output = ParcelFileDescriptor.AutoCloseInputStream(
-                    instrumentation.uiAutomation.executeShellCommand(command),
-                ).bufferedReader().use { it.readText() }
+                val output = shell(instrumentation, command)
                 check("Status: ok" in output) { "Could not foreground test host: $output" }
                 composeStatement.evaluate()
             }
         }
     }
+
+    private fun shell(instrumentation: android.app.Instrumentation, command: String): String =
+        ParcelFileDescriptor.AutoCloseInputStream(
+            instrumentation.uiAutomation.executeShellCommand(command),
+        ).bufferedReader().use { it.readText() }
 }

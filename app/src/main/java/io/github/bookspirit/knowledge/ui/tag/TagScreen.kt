@@ -115,7 +115,7 @@ internal fun TagContent(
             state.tag == null && state.loading -> LoadingView(Modifier.weight(1f), stringResource(R.string.loading))
             state.tag == null -> ErrorView(state.error, onRefresh, Modifier.weight(1f))
             else -> {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         TagIcon(state.tag)
                         Spacer(Modifier.width(12.dp))

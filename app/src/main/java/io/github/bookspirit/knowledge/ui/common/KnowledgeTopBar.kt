@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -22,6 +23,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.bookspirit.knowledge.R
 
+/** Compact 48dp app bar shared by every secondary screen. */
 @Composable
 fun KnowledgeTopBar(
     title: String? = null,
@@ -39,25 +41,26 @@ fun KnowledgeTopBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(if (includeStatusBarPadding) Modifier.statusBarsPadding() else Modifier)
-                .height(56.dp)
-                .padding(horizontal = 4.dp),
+                .height(48.dp)
+                .padding(horizontal = 2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (onBack != null) {
-                IconButton(onClick = onBack) {
+                IconButton(onClick = onBack, modifier = Modifier.size(44.dp)) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = stringResource(R.string.back),
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }
             if (title != null) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
                 )
             } else {
                 Spacer(Modifier.weight(1f))

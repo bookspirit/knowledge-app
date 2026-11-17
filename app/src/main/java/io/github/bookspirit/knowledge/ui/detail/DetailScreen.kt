@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -25,6 +27,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -39,7 +42,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -60,6 +62,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -86,6 +89,7 @@ import io.github.bookspirit.knowledge.qiita.QiitaItem
 import io.github.bookspirit.knowledge.ui.common.KnowledgeTopBar
 import io.github.bookspirit.knowledge.ui.common.LoadingView
 import io.github.bookspirit.knowledge.ui.common.LoginRequiredDialog
+import io.github.bookspirit.knowledge.ui.common.ImmersiveNavigationBars
 import io.github.bookspirit.knowledge.ui.common.PreviewData
 import io.github.bookspirit.knowledge.ui.common.RelativeTimeText
 import io.github.bookspirit.knowledge.ui.common.TagChips
@@ -158,6 +162,7 @@ fun DetailScreen(
     val isLoggedIn = session is SessionState.LoggedIn
     val loginForLike = stringResource(R.string.login_to_like)
     val loginForStock = stringResource(R.string.login_to_stock)
+    ImmersiveNavigationBars()
 
     val openUrl: (String) -> Unit = { url ->
         runCatching {
@@ -201,23 +206,25 @@ fun DetailScreen(
                     includeStatusBarPadding = false,
                     onBack = { navController.navigateUp() },
                     actions = {
-                        IconButton(onClick = { showFontDialog = true }) {
+                        IconButton(onClick = { showFontDialog = true }, modifier = Modifier.size(44.dp)) {
                             Text(
                                 text = "Aa",
-                                style = MaterialTheme.typography.titleMedium,
+                                style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                             )
                         }
-                        IconButton(onClick = shareArticle, enabled = article != null) {
+                        IconButton(onClick = shareArticle, enabled = article != null, modifier = Modifier.size(44.dp)) {
                             Icon(
                                 imageVector = Icons.Filled.Share,
                                 contentDescription = stringResource(R.string.share),
+                                modifier = Modifier.size(20.dp),
                             )
                         }
-                        IconButton(onClick = openInBrowser, enabled = article?.url != null) {
+                        IconButton(onClick = openInBrowser, enabled = article?.url != null, modifier = Modifier.size(44.dp)) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ExitToApp,
                                 contentDescription = stringResource(R.string.open_in_browser),
+                                modifier = Modifier.size(20.dp),
                             )
                         }
                         OfflineSaveButton(article, state, viewModel::toggleOffline)
@@ -303,15 +310,19 @@ internal fun OfflineSaveButton(article: QiitaItem?, state: DetailUiState, onClic
     IconButton(
         onClick = onClick,
         enabled = article != null && !article.private && !article.body.isNullOrBlank() && !state.offlinePending,
-        modifier = Modifier.testTag("offline_save_button"),
+        modifier = Modifier.size(44.dp).testTag("offline_save_button"),
     ) {
         if (state.offlinePending) {
             CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
         } else {
             if (state.offlineSaved) {
-                Icon(Icons.Filled.Check, contentDescription = saveActionLabel)
+                Icon(
+                    Icons.Filled.Check,
+                    contentDescription = saveActionLabel,
+                    modifier = Modifier.size(20.dp),
+                )
             } else {
-                Text("↓", modifier = Modifier.semantics { contentDescription = saveActionLabel })
+                Text("↓", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { contentDescription = saveActionLabel })
             }
         }
     }
@@ -755,39 +766,65 @@ private fun CommentBar(
 ) {
     Surface(
         color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 8.dp,
+        shadowElevation = 6.dp,
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
             .imePadding(),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(8.dp),
-            verticalAlignment = Alignment.Bottom,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            OutlinedTextField(
-                value = text,
-                onValueChange = onTextChange,
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                 modifier = Modifier.weight(1f),
-                minLines = 1,
-                maxLines = 4,
-                shape = RoundedCornerShape(20.dp),
-                placeholder = { Text(stringResource(R.string.detail_comment_hint)) },
-            )
-            Spacer(Modifier.width(4.dp))
+            ) {
+                BasicTextField(
+                    value = text,
+                    onValueChange = onTextChange,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 38.dp, max = 96.dp)
+                        .padding(horizontal = 12.dp, vertical = 9.dp)
+                        .testTag("comment_input"),
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(
+                        color = MaterialTheme.colorScheme.onSurface,
+                    ),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    maxLines = 4,
+                    decorationBox = { innerTextField ->
+                        Box {
+                            if (text.isEmpty()) {
+                                Text(
+                                    text = stringResource(R.string.detail_comment_hint),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            innerTextField()
+                        }
+                    },
+                )
+            }
             IconButton(
                 onClick = onSend,
                 enabled = text.isNotBlank() && !sending,
+                modifier = Modifier.size(40.dp),
             ) {
                 if (sending) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(18.dp),
                         strokeWidth = 2.dp,
                     )
                 } else {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.Send,
                         contentDescription = stringResource(R.string.send),
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }

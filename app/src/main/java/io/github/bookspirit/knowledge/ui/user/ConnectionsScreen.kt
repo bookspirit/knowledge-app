@@ -123,7 +123,7 @@ internal fun ConnectionsContent(
                         itemsIndexed(state.items, key = { index, user -> "${user.id}-$index" }) { _, user ->
                             Row(
                                 modifier = Modifier.fillMaxWidth().clickable(enabled = user.id.isNotBlank()) { onUserClick(user) }
-                                    .padding(16.dp),
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 UserAvatar(user, size = 44.dp)

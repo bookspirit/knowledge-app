@@ -53,7 +53,7 @@ internal fun SettingsContent(
 ) {
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
         KnowledgeTopBar(title = stringResource(R.string.my_tab_settings), onBack = onBack)
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
             Text(stringResource(R.string.settings_theme), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
                 ThemeMode.entries.forEach { mode ->

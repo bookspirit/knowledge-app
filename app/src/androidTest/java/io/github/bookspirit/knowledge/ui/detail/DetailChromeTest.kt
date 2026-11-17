@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertCountEquals
 import io.github.bookspirit.knowledge.ui.createDeviceComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
@@ -47,6 +48,11 @@ class DetailChromeTest {
     @Test
     fun readingUpwardHidesToolbarAndDownwardRestoresIt() {
         compose.setContent { KnowledgeTheme { TestDetail() } }
+        // Markdown parsing is asynchronous; the list is not scrollable until the body lays out.
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText("Paragraph 1", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.waitForIdle()
         compose.onNodeWithTag("article_detail_list").performTouchInput { swipeUp() }
         compose.waitForIdle()
         compose.onAllNodesWithTag("detail_toolbar").assertCountEquals(0)

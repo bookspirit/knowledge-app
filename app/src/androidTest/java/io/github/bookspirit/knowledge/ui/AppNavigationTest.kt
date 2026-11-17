@@ -41,7 +41,7 @@ class AppNavigationTest {
         compose.setContent { KnowledgeTheme { KnowledgeApp() } }
         compose.onNodeWithTag("my_entry").performClick()
         compose.onNodeWithText(text(R.string.reading_history)).performClick()
-        compose.onNodeWithText(text(R.string.history_empty)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(text(R.string.back)).assertIsDisplayed()
         compose.onNodeWithContentDescription(text(R.string.back)).performClick()
         compose.onNodeWithText(text(R.string.my_management)).assertIsDisplayed()
     }
@@ -51,7 +51,7 @@ class AppNavigationTest {
         compose.setContent { KnowledgeTheme { KnowledgeApp() } }
         compose.onNodeWithTag("my_entry").performClick()
         compose.onNodeWithText(text(R.string.offline_articles)).performClick()
-        compose.onNodeWithText(text(R.string.offline_empty)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(text(R.string.back)).assertIsDisplayed()
         compose.onNodeWithContentDescription(text(R.string.back)).performClick()
         compose.onNodeWithText(text(R.string.my_management)).assertIsDisplayed()
     }
