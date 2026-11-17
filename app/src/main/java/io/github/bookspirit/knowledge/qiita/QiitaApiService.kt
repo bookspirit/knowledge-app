@@ -25,6 +25,9 @@ interface QiitaApiService {
         @Path("item_id") itemId: String,
     ): Response<QiitaItem>
 
+    @POST("api/v2/items")
+    suspend fun postItem(@Body body: ItemRequest): Response<QiitaItem>
+
     @GET("api/v2/items/{item_id}/comments")
     suspend fun getComments(
         @Path("item_id") itemId: String,

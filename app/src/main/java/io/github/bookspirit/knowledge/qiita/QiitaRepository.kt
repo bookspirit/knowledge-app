@@ -46,6 +46,22 @@ class QiitaRepository(
 
     suspend fun getItem(itemId: String): ApiResult<QiitaItem> = request { service.getItem(itemId) }
 
+    suspend fun postItem(
+        title: String,
+        body: String,
+        tags: List<String>,
+        private: Boolean = false,
+    ): ApiResult<QiitaItem> = request {
+        service.postItem(
+            ItemRequest(
+                title = title,
+                body = body,
+                tags = tags.map { TagRequest(name = it) },
+                private = private,
+            ),
+        )
+    }
+
     suspend fun getComments(itemId: String): ApiResult<List<QiitaComment>> =
         request { service.getComments(itemId) }
 

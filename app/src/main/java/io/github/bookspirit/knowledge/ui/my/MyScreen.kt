@@ -22,6 +22,8 @@ import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
@@ -96,6 +98,8 @@ fun MyScreen(
             onFollowedTagsClick = { navController.navigate(KnowledgeDestination.FollowedTags.route) },
             onReadingHistoryClick = { navController.navigate(KnowledgeDestination.ReadingHistory.route) },
             onOfflineArticlesClick = { navController.navigate(KnowledgeDestination.OfflineArticles.route) },
+            onCreateClick = { navController.navigate("editor?draftId=") },
+            onDraftsClick = { navController.navigate(KnowledgeDestination.Drafts.route) },
         )
         SnackbarHost(
             hostState = snackbar,
@@ -159,6 +163,8 @@ fun MyContent(
     onFollowedTagsClick: () -> Unit = {},
     onReadingHistoryClick: () -> Unit = {},
     onOfflineArticlesClick: () -> Unit = {},
+    onCreateClick: () -> Unit = {},
+    onDraftsClick: () -> Unit = {},
 ) {
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
         KnowledgeTopBar(title = stringResource(R.string.nav_my), onBack = onBack)
@@ -174,6 +180,8 @@ fun MyContent(
             onFollowedTagsClick = onFollowedTagsClick,
             onReadingHistoryClick = onReadingHistoryClick,
             onOfflineArticlesClick = onOfflineArticlesClick,
+            onCreateClick = onCreateClick,
+            onDraftsClick = onDraftsClick,
             modifier = Modifier.weight(1f),
         )
     }
@@ -192,9 +200,11 @@ private fun MyManagementContent(
     onFollowedTagsClick: () -> Unit,
     onReadingHistoryClick: () -> Unit,
     onOfflineArticlesClick: () -> Unit,
+    onCreateClick: () -> Unit,
+    onDraftsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.verticalScroll(rememberScrollState()).padding(20.dp)) {
+    Column(modifier = modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
         Surface(
             shape = RoundedCornerShape(20.dp),
             color = MaterialTheme.colorScheme.primaryContainer,
@@ -202,10 +212,10 @@ private fun MyManagementContent(
         ) {
             Row(
                 modifier = Modifier.clickable(onClick = if (user == null) onLogin else onProfileClick)
-                    .padding(20.dp),
+                    .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                UserAvatar(user = user, size = 72.dp)
+                UserAvatar(user = user, size = 64.dp)
                 Spacer(Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
@@ -237,7 +247,7 @@ private fun MyManagementContent(
                 )
             }
         }
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(20.dp))
         Text(
             text = stringResource(R.string.my_management),
             style = MaterialTheme.typography.titleSmall,
@@ -249,6 +259,10 @@ private fun MyManagementContent(
             color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
             Column {
+                ManagementRow(Icons.Filled.Edit, stringResource(R.string.my_write_article), onCreateClick)
+                HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
+                ManagementRow(Icons.Filled.List, stringResource(R.string.drafts_title), onDraftsClick)
+                HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
                 if (user != null) {
                     ManagementRow(Icons.AutoMirrored.Filled.List, stringResource(R.string.my_tab_posts), onPostsClick)
                     HorizontalDivider(modifier = Modifier.padding(start = 56.dp))
@@ -287,7 +301,7 @@ private fun ManagementRow(
 ) {
     val tint = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
     Row(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(16.dp),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))

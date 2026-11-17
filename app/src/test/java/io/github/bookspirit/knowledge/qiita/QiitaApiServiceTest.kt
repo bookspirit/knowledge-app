@@ -141,4 +141,31 @@ class QiitaApiServiceTest {
         assertEquals(true, membershipStatus(204))
         assertNull(membershipStatus(200))
     }
+
+    @Test
+    fun `publishing posts title body and tags to the items endpoint`() = runBlocking {
+        server.enqueue(
+            MockResponse().setResponseCode(201).setBody("""{"id":"newitem","title":"My title"}"""),
+        )
+        val response = service.postItem(
+            ItemRequest(
+                title = "My title",
+                body = "# Body",
+                tags = listOf(TagRequest("Android"), TagRequest("Compose")),
+            ),
+        )
+        assertTrue(response.isSuccessful)
+        assertEquals("newitem", response.body()?.id)
+        val request = server.takeRequest()
+        assertEquals("POST", request.method)
+        assertEquals("/api/v2/items", request.path)
+        assertEquals("Bearer token-123", request.getHeader("Authorization"))
+        val body = request.body.readUtf8()
+        assertTrue(body.contains(""""title":"My title""""))
+        assertTrue(body.contains(""""body":"# Body""""))
+        assertTrue(body.contains(""""name":"Android""""))
+        assertTrue(body.contains(""""name":"Compose""""))
+        assertTrue(body.contains(""""private":false"""))
+        assertTrue(body.contains(""""tweet":false"""))
+    }
 }

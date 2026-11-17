@@ -32,6 +32,8 @@ import io.github.bookspirit.knowledge.ui.my.MyViewModel
 import io.github.bookspirit.knowledge.ui.my.SettingsScreen
 import io.github.bookspirit.knowledge.ui.my.ReadingHistoryScreen
 import io.github.bookspirit.knowledge.ui.my.OfflineArticlesScreen
+import io.github.bookspirit.knowledge.ui.create.ArticleEditorScreen
+import io.github.bookspirit.knowledge.ui.create.DraftsScreen
 import io.github.bookspirit.knowledge.ui.search.SearchScreen
 import io.github.bookspirit.knowledge.ui.tag.TagScreen
 import io.github.bookspirit.knowledge.ui.tag.FollowedTagsScreen
@@ -118,6 +120,21 @@ fun KnowledgeApp(externalArticle: ExternalArticleRequest? = null) {
             }
             composable(KnowledgeDestination.OfflineArticles.route) {
                 OfflineArticlesScreen(navController)
+            }
+            composable(KnowledgeDestination.Drafts.route) {
+                DraftsScreen(navController)
+            }
+            composable(
+                route = KnowledgeDestination.Editor.route,
+                arguments = listOf(navArgument("draftId") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                }),
+            ) { entry ->
+                ArticleEditorScreen(
+                    navController = navController,
+                    draftId = entry.arguments?.getString("draftId").orEmpty(),
+                )
             }
             composable(KnowledgeDestination.FollowedTags.route) {
                 FollowedTagsScreen(navController)

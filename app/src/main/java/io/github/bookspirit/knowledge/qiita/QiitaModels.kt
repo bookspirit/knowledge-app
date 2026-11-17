@@ -71,3 +71,17 @@ data class QiitaError(
 )
 
 data class CommentRequest(val body: String)
+
+data class TagRequest(
+    val name: String,
+    val versions: List<String> = emptyList(),
+)
+
+/** Payload for `POST /api/v2/items`. Only public, non-Team fields are exposed. */
+data class ItemRequest(
+    val title: String,
+    val body: String,
+    val tags: List<TagRequest>,
+    val private: Boolean = false,
+    val tweet: Boolean = false,
+)
