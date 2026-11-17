@@ -1,0 +1,2 @@
+# Keep bundled upstream JavaScript byte-for-byte, including whitespace in template literals.
+app/src/main/assets/rendering/**/*.js -text whitespace=-blank-at-eol

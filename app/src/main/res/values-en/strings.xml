@@ -219,7 +219,10 @@
     <string name="offline_empty_message">Tap the download icon in an article to save its public content on this device</string>
     <string name="offline_save_action">Save for offline reading</string>
     <string name="offline_saved_action">Remove offline copy</string>
-    <string name="offline_saved">Saved on this device</string>
+    <string name="offline_saved">Article and images saved on this device</string>
+    <string name="offline_saved_images_partial">Article saved, but some images could not be cached for offline viewing</string>
+    <string name="offline_image_count">%1$d offline images</string>
+    <string name="back_to_top">Back to top</string>
     <string name="offline_removed">Removed from this device</string>
     <string name="offline_private">Private articles cannot be saved for offline reading</string>
     <string name="offline_unsupported">Only public Qiita site articles are supported</string>

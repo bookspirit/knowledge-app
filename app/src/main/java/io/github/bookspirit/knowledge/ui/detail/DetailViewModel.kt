@@ -171,6 +171,10 @@ class DetailViewModel(application: Application) : AndroidViewModel(application) 
                     _state.update { it.copy(offlinePending = false, offlineSaved = true, offlineError = "") }
                     _messages.emit(getApplication<Application>().getString(R.string.offline_saved))
                 }
+                OfflineSaveResult.SavedWithMissingImages -> {
+                    _state.update { it.copy(offlinePending = false, offlineSaved = true, offlineError = "") }
+                    _messages.emit(getApplication<Application>().getString(R.string.offline_saved_images_partial))
+                }
                 OfflineSaveResult.PrivateArticle -> offlineSaveFailure(R.string.offline_private)
                 OfflineSaveResult.UnsupportedArticle -> offlineSaveFailure(R.string.offline_unsupported)
                 OfflineSaveResult.MissingBody -> offlineSaveFailure(R.string.offline_missing_body)

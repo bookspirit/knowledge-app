@@ -1,9 +1,12 @@
 package io.github.bookspirit.knowledge.ui
 
 import android.os.ParcelFileDescriptor
+import android.view.WindowManager
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import org.junit.runner.Description
 import org.junit.runners.model.Statement
 
@@ -19,7 +22,24 @@ private class ForegroundComposeRule(
     private val delegate: ComposeContentTestRule,
 ) : ComposeContentTestRule by delegate {
     override fun apply(base: Statement, description: Description): Statement {
-        val composeStatement = delegate.apply(base, description)
+        val keepAwakeBase = object : Statement() {
+            override fun evaluate() {
+                val instrumentation = InstrumentationRegistry.getInstrumentation()
+                val activities = mutableListOf<android.app.Activity>()
+                instrumentation.runOnMainSync {
+                    activities += ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
+                    activities.forEach { it.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+                }
+                try {
+                    base.evaluate()
+                } finally {
+                    instrumentation.runOnMainSync {
+                        activities.forEach { it.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+                    }
+                }
+            }
+        }
+        val composeStatement = delegate.apply(keepAwakeBase, description)
         return object : Statement() {
             override fun evaluate() {
                 val instrumentation = InstrumentationRegistry.getInstrumentation()

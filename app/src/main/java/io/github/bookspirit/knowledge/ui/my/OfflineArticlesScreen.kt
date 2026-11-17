@@ -138,8 +138,12 @@ internal fun OfflineArticlesContent(
                         ) {
                             Text(entry.title.ifBlank { stringResource(R.string.history_untitled) }, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(
-                                listOf(entry.authorName.ifBlank { entry.authorId }.takeIf(String::isNotBlank), stringResource(R.string.offline_saved_at, savedAt(entry.savedAt)), formatBytes(entry.sizeBytes))
-                                    .filterNotNull().joinToString(" · "),
+                                listOf(
+                                    entry.authorName.ifBlank { entry.authorId }.takeIf(String::isNotBlank),
+                                    stringResource(R.string.offline_saved_at, savedAt(entry.savedAt)),
+                                    formatBytes(entry.sizeBytes),
+                                    stringResource(R.string.offline_image_count, entry.imageCount).takeIf { entry.imageCount > 0 },
+                                ).filterNotNull().joinToString(" · "),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,

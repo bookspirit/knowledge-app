@@ -219,7 +219,10 @@
     <string name="offline_empty_message">在文章详情页点击下载图标，可将公开文章保存到本设备</string>
     <string name="offline_save_action">保存到离线文章</string>
     <string name="offline_saved_action">从离线文章移除</string>
-    <string name="offline_saved">已保存到本设备</string>
+    <string name="offline_saved">文章和图片已保存到本设备</string>
+    <string name="offline_saved_images_partial">文章已保存；部分图片未能缓存，离线时可能无法显示</string>
+    <string name="offline_image_count">%1$d 张离线图片</string>
+    <string name="back_to_top">回到顶部</string>
     <string name="offline_removed">已从本设备移除</string>
     <string name="offline_private">私有文章不能保存到离线阅读</string>
     <string name="offline_unsupported">仅支持 Qiita 公开站点文章</string>

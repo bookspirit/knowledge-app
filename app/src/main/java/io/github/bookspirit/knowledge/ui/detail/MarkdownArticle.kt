@@ -26,6 +26,8 @@ import com.mikepenz.markdown.coil3.Coil3ImageTransformerImpl
 import com.mikepenz.markdown.compose.components.markdownComponents
 import com.mikepenz.markdown.compose.elements.MarkdownHighlightedCodeBlock
 import com.mikepenz.markdown.compose.elements.MarkdownHighlightedCodeFence
+import com.mikepenz.markdown.compose.elements.MarkdownCodeBlock
+import com.mikepenz.markdown.compose.elements.MarkdownCodeFence
 import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.m3.markdownColor
 import com.mikepenz.markdown.m3.markdownTypography
@@ -126,25 +128,57 @@ fun QiitaMarkdown(
     val highlightsBuilder = remember(codeDark) {
         Highlights.Builder().theme(SyntaxThemes.default(darkMode = codeDark))
     }
-    val components = remember(highlightsBuilder) {
+    val components = remember(highlightsBuilder, textScale) {
         markdownComponents(
             codeFence = { model ->
-                MarkdownHighlightedCodeFence(
+                MarkdownCodeFence(
                     content = model.content,
                     node = model.node,
                     style = model.typography.code,
-                    highlightsBuilder = highlightsBuilder,
-                    showHeader = true,
-                )
+                ) { code, language, _ ->
+                    val kind = MarkdownWebBlockKind.fromLanguage(language)
+                    if (kind != null && code.length <= MAX_WEB_BLOCK_SOURCE_CHARS) {
+                        MarkdownWebBlock(
+                            kind = kind,
+                            source = code,
+                            textScale = textScale,
+                            testTag = "markdown_${kind.name.lowercase()}_block",
+                        )
+                    } else {
+                        MarkdownHighlightedCodeFence(
+                            content = model.content,
+                            node = model.node,
+                            style = model.typography.code,
+                            highlightsBuilder = highlightsBuilder,
+                            showHeader = true,
+                        )
+                    }
+                }
             },
             codeBlock = { model ->
-                MarkdownHighlightedCodeBlock(
+                MarkdownCodeBlock(
                     content = model.content,
                     node = model.node,
                     style = model.typography.code,
-                    highlightsBuilder = highlightsBuilder,
-                    showHeader = true,
-                )
+                ) { code, language, _ ->
+                    val kind = MarkdownWebBlockKind.fromLanguage(language)
+                    if (kind != null && code.length <= MAX_WEB_BLOCK_SOURCE_CHARS) {
+                        MarkdownWebBlock(
+                            kind = kind,
+                            source = code,
+                            textScale = textScale,
+                            testTag = "markdown_${kind.name.lowercase()}_block",
+                        )
+                    } else {
+                        MarkdownHighlightedCodeBlock(
+                            content = model.content,
+                            node = model.node,
+                            style = model.typography.code,
+                            highlightsBuilder = highlightsBuilder,
+                            showHeader = true,
+                        )
+                    }
+                }
             },
         )
     }

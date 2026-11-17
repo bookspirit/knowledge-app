@@ -10,12 +10,28 @@ import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
 import java.io.File
+import android.graphics.Bitmap
+import java.io.ByteArrayOutputStream
+import coil3.ImageLoader
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
 
 class OfflineArticleStoreTest {
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private val directory get() = File(context.filesDir, OfflineArticleStore.DIRECTORY_NAME)
-    private fun store(maxEntries: Int = 20, maxBytes: Long = 50L * 1024 * 1024, maxItemBytes: Long = 8L * 1024 * 1024) =
-        OfflineArticleStore(context, QiitaApiClient.createMoshi(), maxEntries, maxBytes, maxItemBytes)
+    private fun store(
+        maxEntries: Int = 20,
+        maxBytes: Long = 50L * 1024 * 1024,
+        maxItemBytes: Long = 8L * 1024 * 1024,
+        imageDownloader: suspend (String, Long) -> OfflineImageDownload? = { _, _ -> null },
+    ) = OfflineArticleStore(
+        context,
+        QiitaApiClient.createMoshi(),
+        maxEntries,
+        maxBytes,
+        maxItemBytes,
+        imageDownloader = imageDownloader,
+    )
     private fun item(id: String, body: String = "# Public") = QiitaItem(
         id = id,
         title = "Article $id",
@@ -117,5 +133,102 @@ class OfflineArticleStoreTest {
         cache.save(item("same-title-b").copy(title = "Same"))
         cache.remove("same-title-a")
         assertEquals(listOf("same-title-b"), cache.entries.value.map { it.id })
+    }
+
+    @Test
+    fun savesMarkdownImagesAndRewritesThemToLocalFilesForOfflineReads() = runBlocking {
+        val imageUrl = "https://images.example.com/diagram.png"
+        val png = ByteArrayOutputStream().use { output ->
+            val bitmap = Bitmap.createBitmap(2, 2, Bitmap.Config.ARGB_8888)
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
+            bitmap.recycle()
+            output.toByteArray()
+        }
+        val cache = store(
+            imageDownloader = { url, maxBytes ->
+                assertEquals(imageUrl, url)
+                assertTrue(maxBytes > 0)
+                OfflineImageDownload(png, "png")
+            },
+        )
+        val article = item("with-image", "![diagram]($imageUrl)")
+
+        assertEquals(OfflineSaveResult.Saved, cache.save(article))
+        val entry = cache.entries.value.single()
+        assertEquals(1, entry.imageCount)
+        assertTrue(entry.sizeBytes > 4)
+        val offline = store().get("with-image")
+        assertTrue(offline?.body.orEmpty().contains("![diagram](file:"))
+        assertFalse(offline?.body.orEmpty().contains(imageUrl))
+        val localUrl = offline!!.body!!.substringAfter("![diagram](").substringBefore(')')
+        val loader = ImageLoader.Builder(context).build()
+        try {
+            val loaded = loader.execute(ImageRequest.Builder(context).data(localUrl).build())
+            assertTrue("Coil must decode the cached local file without networking", loaded is SuccessResult)
+        } finally {
+            loader.shutdown()
+        }
+
+        cache.remove("with-image")
+        assertTrue(directory.listFiles().orEmpty().isEmpty())
+    }
+
+    @Test
+    fun articleIsSavedWithPartialWarningWhenSomeImageDownloadsFail() = runBlocking {
+        val cache = store(
+            imageDownloader = { url, _ ->
+                if (url.endsWith("good.png")) OfflineImageDownload(byteArrayOf(7, 8), "png") else null
+            },
+        )
+        val body = """
+            ![good](https://images.example.com/good.png)
+            ![missing](https://images.example.com/missing.png)
+        """.trimIndent()
+
+        assertEquals(OfflineSaveResult.SavedWithMissingImages, cache.save(item("partial", body)))
+        assertEquals(1, cache.entries.value.single().imageCount)
+        val offline = cache.get("partial")?.body.orEmpty()
+        assertTrue(offline.contains("file:"))
+        assertTrue(offline.contains("https://images.example.com/missing.png"))
+    }
+
+    @Test
+    fun oversizedImageIsSkippedWithoutLosingArticleOrExceedingQuota() = runBlocking {
+        val cache = store(maxBytes = 2000, maxItemBytes = 2000, imageDownloader = { _, limit ->
+            OfflineImageDownload(ByteArray(limit.toInt() + 1), "png")
+        })
+        assertEquals(OfflineSaveResult.SavedWithMissingImages, cache.save(item("large-image", "![x](https://img.example/x.png)")))
+        assertEquals(0, cache.entries.value.single().imageCount)
+        assertTrue(cache.entries.value.single().sizeBytes <= 2000)
+        assertNotNull(cache.get("large-image"))
+    }
+
+    @Test
+    fun imageCountCapReportsPartialAndClearRemovesAllImages() = runBlocking {
+        var requests = 0
+        val cache = store(imageDownloader = { _, _ ->
+            requests++
+            OfflineImageDownload(byteArrayOf(1), "png")
+        })
+        val body = (1..21).joinToString("\n") { "![x](https://img.example/$it.png)" }
+        assertEquals(OfflineSaveResult.SavedWithMissingImages, cache.save(item("many", body)))
+        assertEquals(20, requests)
+        assertEquals(20, cache.entries.value.single().imageCount)
+        cache.clear()
+        assertFalse(directory.exists())
+    }
+
+    @Test
+    fun missingImageRetainsReadableMarkdownAndOrphanDirectoriesAreCleaned() = runBlocking {
+        val cache = store(imageDownloader = { _, _ -> OfflineImageDownload(byteArrayOf(1), "png") })
+        val body = "![x](https://img.example/x.png)"
+        cache.save(item("missing-image", body))
+        directory.listFiles()!!.single { it.isDirectory }.listFiles()!!.single().delete()
+        val orphan = File(directory, "orphan.images").apply { mkdir() }
+        File(orphan, "orphan.png").writeBytes(byteArrayOf(1))
+        cache.refreshIndex()
+        assertFalse(orphan.exists())
+        assertEquals(0, cache.entries.value.single().imageCount)
+        assertEquals(body, cache.get("missing-image")?.body)
     }
 }

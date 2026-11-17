@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import io.github.bookspirit.knowledge.qiita.PagingUiState
@@ -41,6 +42,7 @@ class DetailChromeTest {
                 onRetry = {}, onAuthorClick = {}, onTagClick = {}, onLike = {}, onStock = {},
                 onLoadMoreComments = {}, onRetryComments = {}, onOpenLink = {},
                 modifier = Modifier.weight(1f).nestedScroll(chrome.connection),
+                onBackToTop = chrome.show,
             )
         }
     }
@@ -66,6 +68,22 @@ class DetailChromeTest {
         compose.setContent { KnowledgeTheme { TestDetail(pinned = true) } }
         compose.onNodeWithTag("article_detail_list").performTouchInput { swipeUp() }
         compose.waitForIdle()
+        compose.onNodeWithTag("detail_toolbar").assertIsDisplayed()
+    }
+
+    @Test
+    fun readingProgressAndBackToTopWorkWithoutLosingTheArticle() {
+        compose.setContent { KnowledgeTheme { TestDetail() } }
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText("Paragraph 1", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("article_reading_progress").assertIsDisplayed()
+        compose.onAllNodesWithTag("back_to_top").assertCountEquals(0)
+        compose.onNodeWithTag("detail_toolbar").assertIsDisplayed()
+        compose.onNodeWithTag("article_detail_list").performTouchInput { swipeUp() }
+        compose.onNodeWithTag("back_to_top").assertIsDisplayed().performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithTag("back_to_top").assertCountEquals(0)
         compose.onNodeWithTag("detail_toolbar").assertIsDisplayed()
     }
 }

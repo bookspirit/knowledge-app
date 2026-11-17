@@ -34,6 +34,7 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
@@ -50,14 +51,17 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
@@ -76,6 +80,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -324,6 +329,7 @@ fun DetailScreen(
             commentActionPending = commentManagement.busy,
             onLoginToComment = { openAccount() },
             listState = detailListState,
+            onBackToTop = chrome.show,
         )
     }
 
@@ -444,8 +450,29 @@ fun ArticleDetailContent(
     commentActionPending: Boolean = false,
     onLoginToComment: () -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
+    onBackToTop: () -> Unit = {},
 ) {
     val article = state.article
+    val scope = rememberCoroutineScope()
+    val progress by remember(listState) {
+        derivedStateOf {
+            val layout = listState.layoutInfo
+            val body = layout.visibleItemsInfo.firstOrNull { it.key == "body" }
+            articleReadingProgress(
+                atStart = listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0,
+                inComments = listState.firstVisibleItemIndex >= 2,
+                bodyOffset = body?.offset,
+                bodyHeight = body?.size,
+                viewportEnd = layout.viewportEndOffset,
+            )
+        }
+    }
+    val showBackToTop by remember(listState) {
+        derivedStateOf {
+            listState.firstVisibleItemIndex > 0 ||
+                listState.firstVisibleItemScrollOffset > listState.layoutInfo.viewportSize.height / 2
+        }
+    }
     when {
         article == null && state.loading -> {
             LoadingView(
@@ -466,115 +493,132 @@ fun ArticleDetailContent(
             )
         }
         else -> {
-            Column(modifier = modifier) {
-                if (state.offlineCopy) {
-                    Surface(color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth().testTag("offline_copy_banner")) {
-                        Text(
-                            stringResource(R.string.offline_copy_banner),
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    }
-                }
-                if (state.refreshing) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                }
-                LazyColumn(state = listState, modifier = Modifier.fillMaxSize().testTag("article_detail_list")) {
-                    item(key = "header") {
-                        ArticleHeader(
-                            article = article,
-                            state = state,
-                            onAuthorClick = onAuthorClick,
-                            onTagClick = onTagClick,
-                            onLike = onLike,
-                            onStock = onStock,
-                        )
-                    }
-                    item(key = "body") {
-                        val body = article.body.orEmpty()
-                        if (body.isBlank()) {
+            Box(modifier = modifier) {
+                Column(Modifier.fillMaxSize()) {
+                    if (state.offlineCopy) {
+                        Surface(color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth().testTag("offline_copy_banner")) {
                             Text(
-                                text = stringResource(R.string.empty_article_body),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(16.dp),
-                            )
-                        } else {
-                            QiitaMarkdown(
-                                markdown = body,
-                                textScale = textScale,
+                                stringResource(R.string.offline_copy_banner),
                                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                                onOpenLink = onOpenLink,
+                                style = MaterialTheme.typography.labelMedium,
                             )
                         }
                     }
-                    item(key = "comments-title") {
-                        HorizontalDivider(
-                            modifier = Modifier.padding(top = 16.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant,
-                        )
-                        Text(
-                            text = stringResource(
-                                R.string.detail_comments_title,
-                                article.commentsCount,
-                            ),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                        )
+                    if (state.refreshing) {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     }
-                    if (currentUserId.isNullOrBlank()) {
-                        item(key = "comments-login") {
-                            CommentLoginPrompt(onLogin = onLoginToComment)
-                        }
-                    }
-                    when {
-                        comments.initialLoading -> item(key = "comments-loading") {
-                            LoadingView(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(24.dp),
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier.fillMaxWidth().height(2.dp).testTag("article_reading_progress"),
+                    )
+                    LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth().testTag("article_detail_list")) {
+                        item(key = "header") {
+                            ArticleHeader(
+                                article = article,
+                                state = state,
+                                onAuthorClick = onAuthorClick,
+                                onTagClick = onTagClick,
+                                onLike = onLike,
+                                onStock = onStock,
                             )
                         }
-                        comments.isInitialError -> item(key = "comments-error") {
-                            io.github.bookspirit.knowledge.ui.common.ErrorView(
-                                message = comments.error,
-                                onRetry = onRetryComments,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                        comments.items.isEmpty() -> item(key = "comments-empty") {
-                            Text(
-                                text = stringResource(R.string.detail_no_comments),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp),
-                            )
-                        }
-                        else -> {
-                            items(
-                                items = comments.items,
-                                key = { it.id.ifBlank { "comment-${it.hashCode()}" } },
-                            ) { comment ->
-                                CommentRow(
-                                    comment = comment,
+                        item(key = "body") {
+                            val body = article.body.orEmpty()
+                            if (body.isBlank()) {
+                                Text(
+                                    text = stringResource(R.string.empty_article_body),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(16.dp),
+                                )
+                            } else {
+                                QiitaMarkdown(
+                                    markdown = body,
                                     textScale = textScale,
-                                    onAuthorClick = onAuthorClick,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                                     onOpenLink = onOpenLink,
-                                    canManage = canManageComment(comment, currentUserId),
-                                    actionPending = commentActionPending,
-                                    onEdit = { onEditComment(comment) },
-                                    onDelete = { onDeleteComment(comment) },
-                                )
-                            }
-                            item(key = "comments-footer") {
-                                CommentsFooter(
-                                    state = comments,
-                                    onLoadMore = onLoadMoreComments,
-                                    onRetry = onRetryComments,
                                 )
                             }
                         }
+                        item(key = "comments-title") {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(top = 16.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant,
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.detail_comments_title,
+                                    article.commentsCount,
+                                ),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                            )
+                        }
+                        if (currentUserId.isNullOrBlank()) {
+                            item(key = "comments-login") {
+                                CommentLoginPrompt(onLogin = onLoginToComment)
+                            }
+                        }
+                        when {
+                            comments.initialLoading -> item(key = "comments-loading") {
+                                LoadingView(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(24.dp),
+                                )
+                            }
+                            comments.isInitialError -> item(key = "comments-error") {
+                                io.github.bookspirit.knowledge.ui.common.ErrorView(
+                                    message = comments.error,
+                                    onRetry = onRetryComments,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                            comments.items.isEmpty() -> item(key = "comments-empty") {
+                                Text(
+                                    text = stringResource(R.string.detail_no_comments),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp),
+                                )
+                            }
+                            else -> {
+                                items(
+                                    items = comments.items,
+                                    key = { it.id.ifBlank { "comment-${it.hashCode()}" } },
+                                ) { comment ->
+                                    CommentRow(
+                                        comment = comment,
+                                        textScale = textScale,
+                                        onAuthorClick = onAuthorClick,
+                                        onOpenLink = onOpenLink,
+                                        canManage = canManageComment(comment, currentUserId),
+                                        actionPending = commentActionPending,
+                                        onEdit = { onEditComment(comment) },
+                                        onDelete = { onDeleteComment(comment) },
+                                    )
+                                }
+                                item(key = "comments-footer") {
+                                    CommentsFooter(
+                                        state = comments,
+                                        onLoadMore = onLoadMoreComments,
+                                        onRetry = onRetryComments,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                if (showBackToTop) {
+                    SmallFloatingActionButton(
+                        onClick = {
+                            onBackToTop()
+                            scope.launch { listState.animateScrollToItem(0) }
+                        },
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).testTag("back_to_top"),
+                    ) {
+                        Icon(Icons.Filled.KeyboardArrowUp, contentDescription = stringResource(R.string.back_to_top))
                     }
                 }
             }

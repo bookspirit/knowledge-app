@@ -47,6 +47,7 @@ class ScrollChromeController(private val threshold: Float) {
 data class ScrollChromeBehavior(
     val visible: Boolean,
     val connection: NestedScrollConnection,
+    val show: () -> Unit,
 )
 
 /** Observe real vertical drags without consuming them or interfering with pull-to-refresh. */
@@ -78,7 +79,14 @@ fun rememberScrollChrome(pinned: Boolean = false): ScrollChromeBehavior {
             }
         }
     }
-    return ScrollChromeBehavior(visible = visible || pinned, connection = connection)
+    return ScrollChromeBehavior(
+        visible = visible || pinned,
+        connection = connection,
+        show = {
+            controller.show()
+            visible = true
+        },
+    )
 }
 
 @Composable
