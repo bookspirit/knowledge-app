@@ -2,7 +2,6 @@
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -147,7 +146,6 @@ fun MyContent(
     onDraftsClick: () -> Unit = {},
 ) {
     Column(Modifier.fillMaxSize()) {
-        DrawerHeader(onSettingsClick = onSettingsClick)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             AccountBlock(
                 user = user,
@@ -177,28 +175,24 @@ fun MyContent(
             FeatureRow(Icons.Filled.Star, stringResource(R.string.offline_articles), onOfflineArticlesClick)
             Spacer(Modifier.height(12.dp))
         }
-        Text(
-            text = "${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME}",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.End,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
-        )
-    }
-}
-
-@Composable
-private fun DrawerHeader(onSettingsClick: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 4.dp, top = 8.dp),
-        horizontalArrangement = Arrangement.End,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(onClick = onSettingsClick, modifier = Modifier.testTag("settings_entry")) {
-            Icon(
-                Icons.Filled.Settings,
-                contentDescription = stringResource(R.string.my_tab_settings),
-                modifier = Modifier.size(20.dp),
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 20.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onSettingsClick, modifier = Modifier.testTag("settings_entry")) {
+                Icon(
+                    Icons.Filled.Settings,
+                    contentDescription = stringResource(R.string.my_tab_settings),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = "${stringResource(R.string.app_name)} ${BuildConfig.VERSION_NAME}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.End,
             )
         }
     }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -218,8 +219,7 @@ fun DetailScreen(
     )
 
     Scaffold(
-        modifier = Modifier.statusBarsPadding()
-            .then(if (!isLoggedIn || article == null) Modifier.navigationBarsPadding() else Modifier),
+        modifier = Modifier.statusBarsPadding().navigationBarsPadding(),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             ScrollAwareHeader(visible = chrome.visible, modifier = Modifier.testTag("detail_toolbar")) {
@@ -291,22 +291,16 @@ fun DetailScreen(
                 )
             }
         },
-        bottomBar = {
-            if (isLoggedIn && article != null) {
-                CommentBar(
-                    text = commentText,
-                    sending = state.commentSending,
-                    onTextChange = { commentText = it },
-                    onSend = { viewModel.postComment(commentText) },
-                )
-            }
-        },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         ArticleDetailContent(
             state = state,
             comments = comments,
             textScale = textScale,
+            commentText = commentText,
+            commentSending = state.commentSending,
+            onCommentTextChange = { commentText = it },
+            onSendComment = { viewModel.postComment(commentText) },
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
@@ -449,6 +443,10 @@ fun ArticleDetailContent(
     onDeleteComment: (QiitaComment) -> Unit = {},
     commentActionPending: Boolean = false,
     onLoginToComment: () -> Unit = {},
+    commentText: String = "",
+    commentSending: Boolean = false,
+    onCommentTextChange: (String) -> Unit = {},
+    onSendComment: () -> Unit = {},
     listState: LazyListState = rememberLazyListState(),
     onBackToTop: () -> Unit = {},
 ) {
@@ -511,7 +509,15 @@ fun ArticleDetailContent(
                         progress = { progress },
                         modifier = Modifier.fillMaxWidth().height(2.dp).testTag("article_reading_progress"),
                     )
-                    LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth().testTag("article_detail_list")) {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .imePadding()
+                            .testTag("article_detail_list"),
+                        contentPadding = PaddingValues(bottom = 16.dp),
+                    ) {
                         item(key = "header") {
                             ArticleHeader(
                                 article = article,
@@ -558,6 +564,15 @@ fun ArticleDetailContent(
                         if (currentUserId.isNullOrBlank()) {
                             item(key = "comments-login") {
                                 CommentLoginPrompt(onLogin = onLoginToComment)
+                            }
+                        } else {
+                            item(key = "comment-composer") {
+                                CommentComposer(
+                                    text = commentText,
+                                    sending = commentSending,
+                                    onTextChange = onCommentTextChange,
+                                    onSend = onSendComment,
+                                )
                             }
                         }
                         when {
@@ -898,62 +913,57 @@ private fun CommentLoginPrompt(onLogin: () -> Unit) {
 }
 
 @Composable
-private fun CommentBar(
+private fun CommentComposer(
     text: String,
     sending: Boolean,
     onTextChange: (String) -> Unit,
     onSend: () -> Unit,
 ) {
     Surface(
-        color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 6.dp,
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
         modifier = Modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
-            .imePadding(),
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .testTag("comment_composer"),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(start = 12.dp, end = 4.dp),
+            verticalAlignment = Alignment.Bottom,
         ) {
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                modifier = Modifier.weight(1f),
-            ) {
-                BasicTextField(
-                    value = text,
-                    onValueChange = onTextChange,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 38.dp, max = 96.dp)
-                        .padding(horizontal = 12.dp, vertical = 9.dp)
-                        .testTag("comment_input"),
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(
-                        color = MaterialTheme.colorScheme.onSurface,
-                    ),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    maxLines = 4,
-                    decorationBox = { innerTextField ->
-                        Box {
-                            if (text.isEmpty()) {
-                                Text(
-                                    text = stringResource(R.string.detail_comment_hint),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            innerTextField()
+            BasicTextField(
+                value = text,
+                onValueChange = onTextChange,
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 44.dp, max = 120.dp)
+                    .padding(vertical = 12.dp)
+                    .testTag("comment_input"),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(
+                    color = MaterialTheme.colorScheme.onSurface,
+                ),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                maxLines = 4,
+                decorationBox = { innerTextField ->
+                    Box {
+                        if (text.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.detail_comment_hint),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
-                    },
-                )
-            }
+                        innerTextField()
+                    }
+                },
+            )
             IconButton(
                 onClick = onSend,
                 enabled = text.isNotBlank() && !sending,
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.size(44.dp).testTag("comment_send"),
             ) {
                 if (sending) {
                     CircularProgressIndicator(

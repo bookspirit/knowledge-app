@@ -113,7 +113,7 @@ class MyScreenTest {
     }
 
     @Test
-    fun drawerHeaderKeepsSettingsWithoutTitleOrCloseButton() {
+    fun drawerFooterKeepsSettingsWithoutTitleOrCloseButton() {
         compose.setContent {
             KnowledgeTheme { MyContent(null, {}, {}, {}, {}, {}, {}, {}, {}) }
         }

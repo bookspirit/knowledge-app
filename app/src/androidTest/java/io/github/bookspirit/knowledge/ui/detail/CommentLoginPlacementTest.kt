@@ -7,9 +7,9 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
@@ -28,7 +28,13 @@ class CommentLoginPlacementTest {
     private fun text(id: Int) = InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
     @Composable
-    private fun TestArticle(userId: String? = null, onLogin: () -> Unit = {}) {
+    private fun TestArticle(
+        userId: String? = null,
+        onLogin: () -> Unit = {},
+        commentText: String = "",
+        onCommentTextChange: (String) -> Unit = {},
+        onSendComment: () -> Unit = {},
+    ) {
         ArticleDetailContent(
             state = DetailUiState(article = PreviewData.articles.first().copy(body = (1..80).joinToString("\n\n") { "Paragraph $it" })),
             comments = PagingUiState(hasMore = false),
@@ -37,6 +43,9 @@ class CommentLoginPlacementTest {
             onLoadMoreComments = {}, onRetryComments = {}, onOpenLink = {},
             currentUserId = userId,
             onLoginToComment = onLogin,
+            commentText = commentText,
+            onCommentTextChange = onCommentTextChange,
+            onSendComment = onSendComment,
         )
     }
 
@@ -70,6 +79,21 @@ class CommentLoginPlacementTest {
         compose.onNodeWithTag("article_detail_list").performScrollToNode(hasText(text(R.string.detail_no_comments)))
         compose.onNodeWithText(text(R.string.detail_no_comments)).assertIsDisplayed()
         compose.onAllNodesWithText(text(R.string.login_to_comment)).assertCountEquals(0)
+    }
+
+    @Test
+    fun signedInComposerSitsAtTheTopOfTheCommentsAndScrollsAway() {
+        var sent = false
+        compose.setContent {
+            KnowledgeTheme { TestArticle(userId = "me", commentText = "Great post", onSendComment = { sent = true }) }
+        }
+        awaitArticleBody()
+        // The composer is part of the article list, not a fixed bottom bar.
+        compose.onAllNodesWithTag("comment_input").assertCountEquals(0)
+        compose.onNodeWithTag("article_detail_list").performScrollToNode(hasTestTag("comment_composer"))
+        compose.onNodeWithTag("comment_input").assertIsDisplayed()
+        compose.onNodeWithTag("comment_send").performClick()
+        compose.runOnIdle { assertTrue(sent) }
     }
 
     @Test
