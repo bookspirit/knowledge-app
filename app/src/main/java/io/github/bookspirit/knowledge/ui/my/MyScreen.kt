@@ -262,7 +262,7 @@ private fun AccountBlock(
                 InlineStat(user.followersCount, stringResource(R.string.stat_followers), onFollowersClick)
                 Spacer(Modifier.width(12.dp))
                 InlineStat(user.followeesCount, stringResource(R.string.stat_followees), onFolloweesClick)
-                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.width(12.dp))
                 InlineStat(user.itemsCount, stringResource(R.string.stat_posts), onPostsClick)
             }
         }

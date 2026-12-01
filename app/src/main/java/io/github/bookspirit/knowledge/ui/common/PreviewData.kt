@@ -20,7 +20,7 @@ object PreviewData {
     val articles = listOf(
         QiitaItem(
             id = "a1",
-            title = "Compose 的副作用 API 应该怎么选：LaunchedEffect、DisposableEffect 与 SideEffect",
+            title = "Compose の副作用 API の選び方：LaunchedEffect・DisposableEffect・SideEffect",
             body = "# はじめに\n\nCompose の副作用 API は、用途ごとに使い分けると読みやすくなります。\n\n```kotlin\nLaunchedEffect(key) {\n    // suspend 処理\n}\n```\n\n| API | 用途 |\n|---|---|\n| LaunchedEffect | コルーチン |\n| DisposableEffect | 後始末 |",
             createdAt = "2026-11-14T08:30:00+00:00",
             tags = listOf(QiitaTag("Android"), QiitaTag("Kotlin"), QiitaTag("Compose")),

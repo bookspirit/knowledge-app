@@ -20,6 +20,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import kotlin.math.abs
 
 class MyScreenTest {
     @get:Rule
@@ -79,6 +80,13 @@ class MyScreenTest {
             assertTrue(followers)
             assertTrue(followees)
         }
+        val followerLabel = compose.onNodeWithText(text(R.string.stat_followers)).fetchSemanticsNode().boundsInRoot
+        val followeeLabel = compose.onNodeWithText(text(R.string.stat_followees)).fetchSemanticsNode().boundsInRoot
+        val postLabel = compose.onNodeWithText(text(R.string.stat_posts)).fetchSemanticsNode().boundsInRoot
+        // The article count follows "following" inline instead of sitting at the right edge.
+        assertTrue(followerLabel.left < followeeLabel.left)
+        assertTrue(followeeLabel.left < postLabel.left)
+        assertTrue(abs(followerLabel.top - postLabel.top) < 4f)
     }
 
     @Test
