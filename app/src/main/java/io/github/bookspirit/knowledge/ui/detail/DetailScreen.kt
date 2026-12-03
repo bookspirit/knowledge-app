@@ -191,6 +191,16 @@ fun DetailScreen(
             Toast.makeText(context, R.string.error_generic, Toast.LENGTH_SHORT).show()
         }
     }
+    val openLink: (String) -> Unit = { url ->
+        when (val target = resolveDetailLink(url)) {
+            is DetailLinkTarget.Article -> navController.navigate(
+                "detail?itemId=${Uri.encode(target.itemId)}",
+            ) {
+                launchSingleTop = true
+            }
+            is DetailLinkTarget.External -> openUrl(target.url)
+        }
+    }
 
     val article = state.article
     val viewerId = (session as? SessionState.LoggedIn)?.user?.id
@@ -316,7 +326,7 @@ fun DetailScreen(
             },
             onLoadMoreComments = viewModel::loadMoreComments,
             onRetryComments = viewModel::retryComments,
-            onOpenLink = openUrl,
+            onOpenLink = openLink,
             currentUserId = (session as? SessionState.LoggedIn)?.user?.id,
             onEditComment = viewModel.commentManager::edit,
             onDeleteComment = viewModel.commentManager::requestDelete,
