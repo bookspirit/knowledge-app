@@ -1,21 +1,29 @@
 package io.github.bookspirit.knowledge.ui.detail
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -23,18 +31,29 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mikepenz.markdown.coil3.Coil3ImageTransformerImpl
+import com.mikepenz.markdown.compose.components.MarkdownComponentModel
 import com.mikepenz.markdown.compose.components.markdownComponents
-import com.mikepenz.markdown.compose.elements.MarkdownHighlightedCodeBlock
-import com.mikepenz.markdown.compose.elements.MarkdownHighlightedCodeFence
+import com.mikepenz.markdown.compose.elements.MarkdownBulletList
 import com.mikepenz.markdown.compose.elements.MarkdownCodeBlock
 import com.mikepenz.markdown.compose.elements.MarkdownCodeFence
+import com.mikepenz.markdown.compose.elements.MarkdownHighlightedCodeBlock
+import com.mikepenz.markdown.compose.elements.MarkdownHighlightedCodeFence
+import com.mikepenz.markdown.compose.elements.MarkdownOrderedList
+import com.mikepenz.markdown.compose.elements.MarkdownParagraph
+import com.mikepenz.markdown.compose.elements.MarkdownText
+import com.mikepenz.markdown.compose.elements.listDepth
 import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.m3.markdownColor
 import com.mikepenz.markdown.m3.markdownTypography
+import com.mikepenz.markdown.model.markdownAnnotator
+import com.mikepenz.markdown.model.markdownAnnotatorConfig
 import com.mikepenz.markdown.model.rememberMarkdownState
 import dev.snipme.highlights.Highlights
-import io.github.bookspirit.knowledge.util.QiitaMarkdownPreprocessor
 import dev.snipme.highlights.model.SyntaxThemes
+import io.github.bookspirit.knowledge.util.QiitaMarkdownPreprocessor
+import kotlinx.coroutines.launch
+import org.intellij.markdown.IElementType
+import org.intellij.markdown.MarkdownTokenTypes
 
 /**
  * Compose-native Markdown reader tuned for long Qiita articles:
@@ -122,14 +141,57 @@ fun QiitaMarkdown(
 
     val processed = remember(markdown) { QiitaMarkdownPreprocessor.preprocess(markdown) }
     val markdownState = rememberMarkdownState(processed, retainState = true)
+    val headings = remember(processed) { MarkdownAnchors.headings(processed) }
+    val headingsByOffset = remember(headings) { headings.associateBy { it.offset } }
+    val headingRequesters = remember { mutableMapOf<String, BringIntoViewRequester>() }
+    val scope = rememberCoroutineScope()
+    // Qiita renders a single source newline as a hard line break (breaks: true),
+    // unlike plain GFM. This matters for manually written anchor tables of contents.
+    val annotator = remember {
+        markdownAnnotator(markdownAnnotatorConfig(eolAsNewLine = true))
+    }
     // The renderer's default highlighter follows the system theme; follow the
     // in-app theme instead so forced dark/light mode keeps readable code.
     val codeDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val highlightsBuilder = remember(codeDark) {
         Highlights.Builder().theme(SyntaxThemes.default(darkMode = codeDark))
     }
-    val components = remember(highlightsBuilder, textScale) {
+    val components = remember(highlightsBuilder, textScale, headingsByOffset) {
         markdownComponents(
+            paragraph = { model ->
+                MarkdownParagraph(
+                    content = model.content,
+                    node = model.node,
+                    modifier = Modifier.fillMaxWidth(),
+                    style = model.typography.paragraph,
+                )
+            },
+            heading1 = { model -> AnchoredHeading(model, typography.h1, MarkdownTokenTypes.ATX_CONTENT, headingsByOffset, headingRequesters) },
+            heading2 = { model -> AnchoredHeading(model, typography.h2, MarkdownTokenTypes.ATX_CONTENT, headingsByOffset, headingRequesters) },
+            heading3 = { model -> AnchoredHeading(model, typography.h3, MarkdownTokenTypes.ATX_CONTENT, headingsByOffset, headingRequesters) },
+            heading4 = { model -> AnchoredHeading(model, typography.h4, MarkdownTokenTypes.ATX_CONTENT, headingsByOffset, headingRequesters) },
+            heading5 = { model -> AnchoredHeading(model, typography.h5, MarkdownTokenTypes.ATX_CONTENT, headingsByOffset, headingRequesters) },
+            heading6 = { model -> AnchoredHeading(model, typography.h6, MarkdownTokenTypes.ATX_CONTENT, headingsByOffset, headingRequesters) },
+            setextHeading1 = { model -> AnchoredHeading(model, typography.h1, MarkdownTokenTypes.SETEXT_CONTENT, headingsByOffset, headingRequesters) },
+            setextHeading2 = { model -> AnchoredHeading(model, typography.h2, MarkdownTokenTypes.SETEXT_CONTENT, headingsByOffset, headingRequesters) },
+            orderedList = { model ->
+                MarkdownOrderedList(
+                    content = model.content,
+                    node = model.node,
+                    style = model.typography.ordered,
+                    depth = model.listDepth,
+                    listModifier = { Modifier.weight(1f) },
+                )
+            },
+            unorderedList = { model ->
+                MarkdownBulletList(
+                    content = model.content,
+                    node = model.node,
+                    style = model.typography.bullet,
+                    depth = model.listDepth,
+                    listModifier = { Modifier.weight(1f) },
+                )
+            },
             codeFence = { model ->
                 MarkdownCodeFence(
                     content = model.content,
@@ -183,9 +245,20 @@ fun QiitaMarkdown(
         )
     }
 
-    val linkHandler = remember(onOpenLink) {
+    val linkHandler = remember(onOpenLink, headings) {
         object : UriHandler {
-            override fun openUri(uri: String) = onOpenLink(uri)
+            override fun openUri(uri: String) {
+                if (uri.startsWith("#")) {
+                    val fragment = Uri.decode(uri.removePrefix("#"))
+                    val heading = headings.firstOrNull { MarkdownAnchors.matches(fragment, it) }
+                    val requester = heading?.let { headingRequesters[it.slug] }
+                    if (requester != null) {
+                        scope.launch { requester.bringIntoView() }
+                    }
+                    return
+                }
+                onOpenLink(uri)
+            }
         }
     }
 
@@ -196,6 +269,7 @@ fun QiitaMarkdown(
             typography = typography,
             components = components,
             imageTransformer = Coil3ImageTransformerImpl,
+            annotator = annotator,
             modifier = modifier.fillMaxWidth(),
             loading = { loadingModifier ->
                 Box(
@@ -210,6 +284,39 @@ fun QiitaMarkdown(
                     )
                 }
             },
+        )
+    }
+}
+
+@Composable
+private fun AnchoredHeading(
+    model: MarkdownComponentModel,
+    style: TextStyle,
+    contentChildType: IElementType,
+    headingsByOffset: Map<Int, MarkdownHeading>,
+    requesters: MutableMap<String, BringIntoViewRequester>,
+) {
+    val heading = headingsByOffset[model.node.startOffset]
+    val requester = remember(model.node.startOffset) { BringIntoViewRequester() }
+    DisposableEffect(heading?.slug) {
+        if (heading != null) requesters[heading.slug] = requester
+        onDispose {
+            if (heading != null && requesters[heading.slug] === requester) {
+                requesters.remove(heading.slug)
+            }
+        }
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .bringIntoViewRequester(requester),
+    ) {
+        MarkdownText(
+            content = model.content,
+            node = model.node,
+            style = style,
+            modifier = Modifier.semantics { heading() },
+            contentChildType = contentChildType,
         )
     }
 }
