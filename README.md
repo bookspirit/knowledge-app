@@ -8,6 +8,16 @@ KnowledgeApp is an Android client focused on the **Qiita reading experience**. I
 
 > Unofficial client. Articles and their copyright belong to their authors.
 
+## Signing in
+
+1. In Qiita, open **Settings → Applications** and create a personal access token with `read_qiita` and `write_qiita`.
+2. Open the account drawer from the avatar and tap the sign-in hint.
+3. Paste the token and confirm. The app validates it with `GET /api/v2/authenticated_user`.
+4. The token is encrypted with Android Keystore AES-GCM. Only the public profile JSON is cached locally for cold starts.
+5. Sign out from the drawer at any time. There is no OAuth browser flow.
+
+Reading, search, tags, users, and saved offline public articles work without signing in. Likes, stocks, comments, follows, publishing, and editing your own articles require a token.
+
 ## Features
 
 ### Home
@@ -90,24 +100,6 @@ KnowledgeApp is an Android client focused on the **Qiita reading experience**. I
 - Published articles can be edited with `PATCH /api/v2/items/{id}` and deleted with `DELETE /api/v2/items/{id}` from the article menu. Deletion requires confirmation and also clears the offline copy.
 - Image upload is not implemented because Qiita API v2 has no official image-upload endpoint.
 
-## Tech stack
-
-- Kotlin 2.4.21
-- Android Gradle Plugin 9.5.3 / Gradle 9.9.1
-- compileSdk 37, minSdk 30, targetSdk 37, Java 11
-- Jetpack Compose (BOM 2026.08.00) + Material 3
-- Navigation Compose 2.9.8
-- AndroidX Lifecycle / ViewModel 2.11.0, StateFlow + `collectAsStateWithLifecycle`
-- Retrofit 3.0.0 + Moshi 1.15.2 (`KotlinJsonAdapterFactory`)
-- Coil 3.6.3 (`coil-compose` + `coil-network-okhttp`)
-- Markdown:
-  - `com.mikepenz:multiplatform-markdown-renderer:0.46.0`
-  - `multiplatform-markdown-renderer-m3`
-  - `multiplatform-markdown-renderer-code` (Highlights syntax highlighting and copy header)
-  - `multiplatform-markdown-renderer-coil3` (inline images)
-- JUnit 5 + MockWebServer + kotlinx-coroutines-test
-- Bundled KaTeX and Mermaid Tiny assets for offline math and diagram rendering
-
 ## Build and test
 
 ```powershell
@@ -136,59 +128,6 @@ A passing run must show `OK (N tests)` in the output. Unlock the device and keep
 
 GitHub Actions runs unit tests and compiles both APKs on pushes and pull requests. Pushing a `v*` tag builds a signed release and publishes categorized notes; see [docs/RELEASING.md](docs/RELEASING.md).
 
-## Project layout
-
-```text
-app/src/main/java/io/github/bookspirit/knowledge/
-  AppContainer.kt              # manual dependency container (network, session, preferences)
-  KnowledgeApplication.kt      # Coil ImageLoader + session restore
-  MainActivity.kt              # home, drawer, secondary routes
-  data/
-    AppPreferences.kt          # theme, text size, search history
-    AuthStore.kt               # token + profile cache
-    SecureTokenStore.kt        # Android Keystore AES-GCM
-    SessionManager.kt          # session StateFlow
-    DraftStore.kt              # local drafts
-    OfflineArticleStore.kt     # user-managed offline copies
-    ReadingHistoryStore.kt     # device-local reading history
-  navigation/QiitaArticleLink.kt
-  qiita/
-    QiitaApiService.kt         # public API surface
-    QiitaApiClient.kt          # Retrofit/OkHttp/Moshi
-    QiitaRepository.kt         # error mapping + memory cache
-    QiitaModels.kt             # item/user/comment/tag models
-    PagingList.kt              # shared paging state machine
-  ui/
-    home/ search/ detail/ user/ my/ tag/ create/
-    common/                    # rows, search panel, tags, avatars, states, scroll chrome
-    theme/
-  util/TimeFormat.kt
-```
-
-## Qiita API and limits
-
-- Feed: `GET /api/v2/items?page=&per_page=&query=`
-- Detail: `GET /api/v2/items/{id}`
-- Comments: `GET/POST /api/v2/items/{id}/comments`, `PATCH/DELETE /api/v2/comments/{id}`
-- Likes/stocks: `PUT/DELETE /api/v2/items/{id}/like`, `/stock`
-- Users: `GET /api/v2/users/{id}`, `/items`, `/stocks`, `/followers`, `/followees`, `PUT/DELETE /following`
-- Authenticated user: `GET /api/v2/authenticated_user`, `/authenticated_user/items`
-- Tags: `GET /api/v2/tags?sort=count`, `/tags/{id}`, `/tags/{id}/items`, `/users/{id}/following_tags`, `GET/PUT/DELETE /tags/{id}/following`
-- Rate limits: about 60 requests/hour/IP unauthenticated and 1,000/hour authenticated. `429` is presented as a friendly error.
-
-## Not included
-
-- Image upload (no official API), PlantUML, and inline `$...$` math
-- Notification center or a followed-user activity stream
-- Background sync or offline write operations
-- Qiita OAuth browser authorization (personal access token only)
-- Qiita Team / organization features
-- Lists of users who liked or stocked an article
-
-## Roadmap
-
-See the [Qiita client roadmap](docs/archive/qiita-client-roadmap.md) and the other [archived design documents](docs/archive/README.md). Math/diagram blocks, offline images, reading progress, and back-to-top are implemented. Possible next steps are a table of contents with in-article search, editor undo/redo, and more Markdown authoring tools; image upload remains paused until an official API exists.
-
 ## Contributing
 
 - Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup, verification commands, code guidelines and pull-request expectations.
@@ -196,6 +135,6 @@ See the [Qiita client roadmap](docs/archive/qiita-client-roadmap.md) and the oth
 - Report security issues privately via [SECURITY.md](SECURITY.md), not a public issue.
 - Participation is covered by [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
-## Migration note
+## License
 
-KnowledgeApp is a focused Qiita client. Historical design records are archived in English under [`docs/archive/`](docs/archive/README.md).
+Licensed under the [Apache License, Version 2.0](LICENSE). See [NOTICE](NOTICE) for third-party notices.

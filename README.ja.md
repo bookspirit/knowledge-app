@@ -8,6 +8,16 @@ KnowledgeApp は **Qiita の読書体験**に特化した Android クライア�
 
 > Qiita 非公式クライアントです。記事の内容と著作権は各著者に帰属します。
 
+## ログイン
+
+1. Qiita の **設定 → アプリケーション** で、`read_qiita` と `write_qiita` を付けた個人用アクセストークンを作成します。
+2. アバターからアカウントドロワーを開き、ログイン案内をタップします。
+3. トークンを貼り付けて確認します。`GET /api/v2/authenticated_user` で検証されます。
+4. トークンは Android Keystore AES-GCM で暗号化され、公開プロフィール JSON だけが起動用にキャッシュされます。
+5. ドロワーからいつでもログアウトできます。OAuth のブラウザフローはありません。
+
+未ログインでも閲覧、検索、タグ、ユーザー、保存済みの公開記事を利用できます。いいね、ストック、コメント、フォロー、投稿、自分の記事の編集にはトークンが必要です。
+
 ## 機能
 
 ### ホーム
@@ -90,24 +100,6 @@ KnowledgeApp は **Qiita の読書体験**に特化した Android クライア�
 - 公開済み記事は記事メニューから `PATCH /api/v2/items/{id}` で編集、`DELETE /api/v2/items/{id}` で削除。削除は確認付きで、オフラインコピーも削除します。
 - Qiita API v2 に公式の画像アップロード API がないため、画像アップロードは実装していません。
 
-## 技術スタック
-
-- Kotlin 2.4.21
-- Android Gradle Plugin 9.5.3 / Gradle 9.9.1
-- compileSdk 37、minSdk 30、targetSdk 37、Java 11
-- Jetpack Compose（BOM 2026.08.00）+ Material 3
-- Navigation Compose 2.9.8
-- AndroidX Lifecycle / ViewModel 2.11.0、StateFlow + `collectAsStateWithLifecycle`
-- Retrofit 3.0.0 + Moshi 1.15.2（`KotlinJsonAdapterFactory`）
-- Coil 3.6.3（`coil-compose` + `coil-network-okhttp`）
-- Markdown:
-  - `com.mikepenz:multiplatform-markdown-renderer:0.46.0`
-  - `multiplatform-markdown-renderer-m3`
-  - `multiplatform-markdown-renderer-code`
-  - `multiplatform-markdown-renderer-coil3`
-- JUnit 5 + MockWebServer + kotlinx-coroutines-test
-- オフライン数式・図表用に KaTeX と Mermaid Tiny のアセットを同梱
-
 ## ビルドとテスト
 
 ```powershell
@@ -136,59 +128,6 @@ adb shell am instrument -w -r io.github.bookspirit.knowledge.uitest.test/android
 
 GitHub Actions は push と Pull Request で単体テストと両 APK のコンパイルを実行します。`v*` タグを push すると署名済みリリースを作成し、分類済みリリースノートを公開します。詳細は [docs/RELEASING.md](docs/RELEASING.md) を参照してください。
 
-## プロジェクト構成
-
-```text
-app/src/main/java/io/github/bookspirit/knowledge/
-  AppContainer.kt              # 手動 DI（ネットワーク、セッション、設定）
-  KnowledgeApplication.kt      # Coil ImageLoader + セッション復元
-  MainActivity.kt              # ホーム、ドロワー、セカンダリルート
-  data/
-    AppPreferences.kt          # テーマ、本文サイズ、検索履歴
-    AuthStore.kt               # トークン + プロフィールキャッシュ
-    SecureTokenStore.kt        # Android Keystore AES-GCM
-    SessionManager.kt          # セッション StateFlow
-    DraftStore.kt              # ローカル下書き
-    OfflineArticleStore.kt     # ユーザー管理のオフラインコピー
-    ReadingHistoryStore.kt     # 端末ローカル閲覧履歴
-  navigation/QiitaArticleLink.kt
-  qiita/
-    QiitaApiService.kt
-    QiitaApiClient.kt
-    QiitaRepository.kt
-    QiitaModels.kt
-    PagingList.kt
-  ui/
-    home/ search/ detail/ user/ my/ tag/ create/
-    common/
-    theme/
-  util/TimeFormat.kt
-```
-
-## Qiita API と制限
-
-- フィード: `GET /api/v2/items?page=&per_page=&query=`
-- 詳細: `GET /api/v2/items/{id}`
-- コメント: `GET/POST /api/v2/items/{id}/comments`、`PATCH/DELETE /api/v2/comments/{id}`
-- いいね／ストック: `PUT/DELETE /api/v2/items/{id}/like`、`/stock`
-- ユーザー: `GET /api/v2/users/{id}`、`/items`、`/stocks`、`/followers`、`/followees`、`PUT/DELETE /following`
-- 認証ユーザー: `GET /api/v2/authenticated_user`、`/authenticated_user/items`
-- タグ: `GET /api/v2/tags?sort=count`、`/tags/{id}`、`/tags/{id}/items`、`/users/{id}/following_tags`、`GET/PUT/DELETE /tags/{id}/following`
-- レート制限: 未認証は約 60 リクエスト/時/IP、認証済みは 1,000/時。`429` は分かりやすいエラーとして表示。
-
-## 対象外
-
-- 画像アップロード（公式 API なし）、PlantUML、インライン `$...$` 数式
-- 通知センター、フォロー中ユーザーのアクティビティストリーム
-- バックグラウンド同期、オフラインでの書き込み
-- Qiita OAuth のブラウザ認可（個人アクセストークンのみ）
-- Qiita Team / 組織機能
-- いいね／ストックしたユーザーの一覧
-
-## ロードマップ
-
-[Qiita クライアントのロードマップ](docs/archive/qiita-client-roadmap.md) と [アーカイブ済み設計資料](docs/archive/README.md) を参照してください。数式・図表、オフライン画像、読書進捗、ページ先頭へ戻るは実装済みです。今後の候補は目次と本文内検索、エディタの undo/redo、Markdown 執筆支援の拡充です。画像アップロードは公式 API が提供されるまで保留します。
-
 ## コントリビューション
 
 - セットアップ、検証コマンド、コード方針、Pull Request の進め方は [CONTRIBUTING.md](CONTRIBUTING.md) を参照してください。
@@ -196,6 +135,6 @@ app/src/main/java/io/github/bookspirit/knowledge/
 - セキュリティ問題は公開 Issue ではなく [SECURITY.md](SECURITY.md) の非公開手順で報告してください。
 - 参加時は [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) を守ってください。
 
-## 移行メモ
+## ライセンス
 
-KnowledgeApp は Qiita クライアントに特化しています。過去の設計記録は英語で [`docs/archive/`](docs/archive/README.md) にアーカイブしています。
+[Apache License, Version 2.0](LICENSE) の下で提供されます。第三者に関する表示は [NOTICE](NOTICE) を参照してください。

@@ -8,6 +8,16 @@ KnowledgeApp 是一个专注 **Qiita 阅读体验**的 Android 客户端：发�
 
 > 非 Qiita 官方应用。文章内容与版权归原作者所有。
 
+## 登录
+
+1. 在 Qiita 的 **设置 → 应用** 中创建个人访问令牌，勾选 `read_qiita` 和 `write_qiita`。
+2. 点击头像打开账户抽屉，点击登录提示。
+3. 粘贴令牌并确认。应用会通过 `GET /api/v2/authenticated_user` 校验。
+4. 令牌使用 Android Keystore AES-GCM 加密，仅公开资料 JSON 会缓存在本机用于冷启动。
+5. 可随时从抽屉退出登录；不使用浏览器 OAuth 流程。
+
+未登录也可以浏览、搜索、查看标签和用户、打开已保存的公开离线文章。点赞、收藏、评论、关注、发布以及编辑自己的文章需要令牌。
+
 ## 功能
 
 ### 首页
@@ -90,24 +100,6 @@ KnowledgeApp 是一个专注 **Qiita 阅读体验**的 Android 客户端：发�
 - 已发布文章可从文章菜单 `PATCH /api/v2/items/{id}` 编辑、`DELETE /api/v2/items/{id}` 删除；删除需确认并清理离线副本。
 - Qiita API v2 无官方图片上传接口，因此不实现图片上传。
 
-## 技术栈
-
-- Kotlin 2.4.21
-- Android Gradle Plugin 9.5.3 / Gradle 9.9.1
-- compileSdk 37、minSdk 30、targetSdk 37、Java 11
-- Jetpack Compose（BOM 2026.08.00）+ Material 3
-- Navigation Compose 2.9.8
-- AndroidX Lifecycle / ViewModel 2.11.0，StateFlow + `collectAsStateWithLifecycle`
-- Retrofit 3.0.0 + Moshi 1.15.2（`KotlinJsonAdapterFactory`）
-- Coil 3.6.3（`coil-compose` + `coil-network-okhttp`）
-- Markdown：
-  - `com.mikepenz:multiplatform-markdown-renderer:0.46.0`
-  - `multiplatform-markdown-renderer-m3`
-  - `multiplatform-markdown-renderer-code`
-  - `multiplatform-markdown-renderer-coil3`
-- JUnit 5 + MockWebServer + kotlinx-coroutines-test
-- 本地捆绑 KaTeX 与 Mermaid Tiny，用于离线公式和图表
-
 ## 构建与测试
 
 ```powershell
@@ -136,59 +128,6 @@ adb shell am instrument -w -r io.github.bookspirit.knowledge.uitest.test/android
 
 GitHub Actions 会在 push 和 Pull Request 时运行单元测试并编译两个 APK；推送 `v*` 标签会构建签名发布包并生成分类 Release Notes，详见 [docs/RELEASING.md](docs/RELEASING.md)。
 
-## 目录结构
-
-```text
-app/src/main/java/io/github/bookspirit/knowledge/
-  AppContainer.kt              # 手写依赖容器（网络、会话、偏好）
-  KnowledgeApplication.kt      # Coil ImageLoader + 会话恢复
-  MainActivity.kt              # 首页、抽屉、二级路由
-  data/
-    AppPreferences.kt          # 主题、字号、搜索历史
-    AuthStore.kt               # token + 用户资料缓存
-    SecureTokenStore.kt        # Android Keystore AES-GCM
-    SessionManager.kt          # 登录态 StateFlow
-    DraftStore.kt              # 本地草稿
-    OfflineArticleStore.kt     # 用户主动离线副本
-    ReadingHistoryStore.kt     # 设备本地阅读历史
-  navigation/QiitaArticleLink.kt
-  qiita/
-    QiitaApiService.kt
-    QiitaApiClient.kt
-    QiitaRepository.kt
-    QiitaModels.kt
-    PagingList.kt
-  ui/
-    home/ search/ detail/ user/ my/ tag/ create/
-    common/
-    theme/
-  util/TimeFormat.kt
-```
-
-## Qiita API 与限制
-
-- 列表：`GET /api/v2/items?page=&per_page=&query=`
-- 详情：`GET /api/v2/items/{id}`
-- 评论：`GET/POST /api/v2/items/{id}/comments`、`PATCH/DELETE /api/v2/comments/{id}`
-- 点赞/收藏：`PUT/DELETE /api/v2/items/{id}/like`、`/stock`
-- 用户：`GET /api/v2/users/{id}`、`/items`、`/stocks`、`/followers`、`/followees`、`PUT/DELETE /following`
-- 当前用户：`GET /api/v2/authenticated_user`、`/authenticated_user/items`
-- 标签：`GET /api/v2/tags?sort=count`、`/tags/{id}`、`/tags/{id}/items`、`/users/{id}/following_tags`、`GET/PUT/DELETE /tags/{id}/following`
-- 速率限制：未登录约 60 次/小时/IP，登录后 1000 次/小时；`429` 显示友好提示。
-
-## 暂不包含
-
-- 图片上传（无官方 API）、PlantUML、行内 `$...$` 公式
-- 通知中心 / 关注动态流
-- 后台同步、离线写操作
-- Qiita OAuth 浏览器授权（仅个人访问令牌）
-- Qiita Team / 组织功能
-- 点赞者/收藏者列表
-
-## 后续演进
-
-见 [Qiita 客户端演进设计](docs/archive/qiita-client-roadmap.md) 与 [英文归档文档](docs/archive/README.md)。公式/图表、离线图片、阅读进度、回到顶部已实现；后续可评估目录与文内搜索、编辑器撤销/重做、更多 Markdown 创作辅助。图片上传在官方 API 提供前暂停。
-
 ## 参与贡献
 
 - 环境搭建、验证命令、代码规范和 PR 约定见 [CONTRIBUTING.md](CONTRIBUTING.md)。
@@ -196,6 +135,6 @@ app/src/main/java/io/github/bookspirit/knowledge/
 - 安全问题请按 [SECURITY.md](SECURITY.md) 私下报告，不要开公开 Issue。
 - 参与项目即表示遵守 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
 
-## 迁移说明
+## 许可证
 
-KnowledgeApp 是专注 Qiita 的客户端。历史设计记录已统一归档为英文，见 [`docs/archive/`](docs/archive/README.md)。
+本项目采用 [Apache License, Version 2.0](LICENSE) 许可。第三方声明见 [NOTICE](NOTICE)。

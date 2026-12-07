@@ -93,4 +93,4 @@ Participation is covered by [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 ## License
 
-The repository does not currently declare a license file. Do not assume redistribution rights; contact the maintainer before redistributing builds or source outside this repository.
+Contributions are accepted under the [Apache License, Version 2.0](LICENSE). See [NOTICE](NOTICE) for third-party notices.
