@@ -1,0 +1,66 @@
+name: Feature request
+description: Suggest a focused improvement for KnowledgeApp
+title: "[Feature]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please describe the user problem first. Features that need an unsupported or unstable Qiita API should note that constraint.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Reading
+        - Search and filters
+        - Tags and users
+        - Account and drawer
+        - Writing and editing
+        - Offline and history
+        - Accessibility and UI
+        - Build, tests or documentation
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or opportunity
+      description: What is difficult today, and who experiences it?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the interaction and expected result.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+    validations:
+      required: false
+
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: API or platform dependencies
+      description: Link to a Qiita API, Android API or library if this needs one.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and the roadmap.
+          required: true
+        - label: This request does not require scraping or an undocumented Qiita API without a clear fallback.
+          required: true

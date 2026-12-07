@@ -1,0 +1,84 @@
+name: Bug report
+description: Report a reproducible problem in KnowledgeApp
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a problem. Please remove tokens, personal data and private article content from logs before submitting.
+
+  - type: input
+    id: version
+    attributes:
+      label: App version or commit
+      description: The version shown in the account drawer footer, or the commit SHA.
+      placeholder: "2.0 (b531e27)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: android
+    attributes:
+      label: Android version
+      options:
+        - Android 15
+        - Android 16
+        - Android 17
+        - Other (describe below)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: source
+    attributes:
+      label: Installation source
+      options:
+        - GitHub Release APK
+        - Local debug build
+        - Other (describe below)
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Tap ...
+        3. Observe ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Optional logcat output, stack traces or screenshots. Do not include your Qiita token.
+      render: shell
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues for the same problem.
+          required: true
+        - label: I removed tokens and private content from the report.
+          required: true

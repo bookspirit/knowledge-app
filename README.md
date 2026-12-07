@@ -1,5 +1,7 @@
 # KnowledgeApp
 
+[![Android CI](https://github.com/bookspirit/knowledge-app/actions/workflows/android-ci.yml/badge.svg)](https://github.com/bookspirit/knowledge-app/actions/workflows/android-ci.yml)
+
 **English** | [Japanese](README.ja.md) | [Chinese](README.zh.md)
 
 KnowledgeApp is an Android client focused on the **Qiita reading experience**. It covers the public Qiita site: discover articles, read long-form Markdown, follow tags and authors, comment, save articles for offline reading, and write or edit your own posts after signing in with a Qiita personal access token.
@@ -132,6 +134,8 @@ adb shell am instrument -w -r io.github.bookspirit.knowledge.uitest.test/android
 
 A passing run must show `OK (N tests)` in the output. Unlock the device and keep the screen on before starting; `DeviceComposeRule` wakes the device, dismisses the keyguard, and hosts a blank test activity without changing system permissions or sleep settings.
 
+GitHub Actions runs unit tests and compiles both APKs on pushes and pull requests. Pushing a `v*` tag builds a signed release and publishes categorized notes; see [docs/RELEASING.md](docs/RELEASING.md).
+
 ## Project layout
 
 ```text
@@ -184,6 +188,13 @@ app/src/main/java/io/github/bookspirit/knowledge/
 ## Roadmap
 
 See the [Qiita client roadmap](docs/archive/qiita-client-roadmap.md) and the other [archived design documents](docs/archive/README.md). Math/diagram blocks, offline images, reading progress, and back-to-top are implemented. Possible next steps are a table of contents with in-article search, editor undo/redo, and more Markdown authoring tools; image upload remains paused until an official API exists.
+
+## Contributing
+
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup, verification commands, code guidelines and pull-request expectations.
+- Release automation and signing secrets are documented in [docs/RELEASING.md](docs/RELEASING.md).
+- Report security issues privately via [SECURITY.md](SECURITY.md), not a public issue.
+- Participation is covered by [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 ## Migration note
 

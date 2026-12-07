@@ -1,0 +1,6 @@
+# Default maintainers for the repository.
+* @bookspirit
+
+# Collaboration and release automation must be reviewed by a maintainer.
+/.github/ @bookspirit
+/app/build.gradle.kts @bookspirit

@@ -1,5 +1,7 @@
 # KnowledgeApp
 
+[![Android CI](https://github.com/bookspirit/knowledge-app/actions/workflows/android-ci.yml/badge.svg)](https://github.com/bookspirit/knowledge-app/actions/workflows/android-ci.yml)
+
 [English](README.md) | [日本語](README.ja.md) | **中文**
 
 KnowledgeApp 是一个专注 **Qiita 阅读体验**的 Android 客户端：发现公开文章、阅读长篇 Markdown、关注标签与作者、参与评论、离线保存文章，并在使用 Qiita 个人访问令牌登录后撰写、编辑和删除自己的文章。
@@ -132,6 +134,8 @@ adb shell am instrument -w -r io.github.bookspirit.knowledge.uitest.test/android
 
 成功时输出应包含 `OK (N tests)`。开始前请点亮并解锁设备；`DeviceComposeRule` 会在不修改系统权限或休眠设置的情况下点亮屏幕、解除锁屏并启动空白测试宿主。
 
+GitHub Actions 会在 push 和 Pull Request 时运行单元测试并编译两个 APK；推送 `v*` 标签会构建签名发布包并生成分类 Release Notes，详见 [docs/RELEASING.md](docs/RELEASING.md)。
+
 ## 目录结构
 
 ```text
@@ -184,6 +188,13 @@ app/src/main/java/io/github/bookspirit/knowledge/
 ## 后续演进
 
 见 [Qiita 客户端演进设计](docs/archive/qiita-client-roadmap.md) 与 [英文归档文档](docs/archive/README.md)。公式/图表、离线图片、阅读进度、回到顶部已实现；后续可评估目录与文内搜索、编辑器撤销/重做、更多 Markdown 创作辅助。图片上传在官方 API 提供前暂停。
+
+## 参与贡献
+
+- 环境搭建、验证命令、代码规范和 PR 约定见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+- 发布自动化与签名 Secrets 见 [docs/RELEASING.md](docs/RELEASING.md)。
+- 安全问题请按 [SECURITY.md](SECURITY.md) 私下报告，不要开公开 Issue。
+- 参与项目即表示遵守 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
 
 ## 迁移说明
 

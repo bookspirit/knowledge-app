@@ -1,2 +1,7 @@
 # Keep bundled upstream JavaScript byte-for-byte, including whitespace in template literals.
 app/src/main/assets/rendering/**/*.js -text whitespace=-blank-at-eol
+
+# Shell scripts and the Gradle wrapper must keep LF line endings on all platforms.
+*.sh text eol=lf
+gradlew text eol=lf
+*.bat text eol=crlf
