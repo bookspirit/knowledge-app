@@ -57,6 +57,7 @@ KnowledgeApp is an Android client focused on the **Qiita reading experience**. I
 ### Search filters
 
 - The search results screen offers a **Filters** dialog for tag, author, created-date range, and minimum stocks.
+- The dialog is intentionally compact: tag/author and start/end date share two-column rows, the live preview and reset action share one small bar, and field hints are placeholders. Validation errors are summarized below the fields instead of adding supporting text to every input.
 - Filters are additional AND conditions; the typed Qiita query is never rewritten. Conflicts, standalone `OR`, or unbalanced quotes are rejected instead of silently changing meaning.
 - Filters can be applied without a keyword, cleared in one action, and preview the final query before applying. Invalid input never replaces the previous valid result.
 - Input, applied filters, and dialog drafts survive configuration changes; unsubmitted text is not searched automatically.

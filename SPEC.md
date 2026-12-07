@@ -69,7 +69,7 @@ Non-goals: being an official Qiita client, supporting Qiita Team, or providing a
 - Results reuse the divider article list and paging logic.
 - Empty results show an empty state and syntax hint.
 - Search terms are written to recent searches.
-- The **Filters** action on the results screen opens a draft dialog with tag, author, created-date range (inclusive end), and minimum stocks, plus a live preview of the final query.
+- The **Filters** action on the results screen opens a draft dialog with tag, author, created-date range (inclusive end), and minimum stocks, plus a live preview of the final query. The dialog uses compact two-column pairs (tag/author, start/end), a single preview/reset bar, placeholder hints, and a single validation-error block.
 - The typed query is never rewritten; filters are appended as AND conditions. Same-field conflicts, standalone `OR`, or unbalanced quotes are rejected and the previous valid query/results are kept.
 - Minimum stocks N produces `stocks:>{N-1}`. The inclusive end date is expressed with the next day's `created:<`. Calendar dates, range order, and numeric fields are strictly validated. No API-undeclared sort parameters are added.
 - Applying filters stores the condition count; clearing filters does not remove typed conditions. An empty keyword with filters is allowed; an entirely empty query clears results without fetching the whole site.
