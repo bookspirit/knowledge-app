@@ -11,7 +11,7 @@ Thanks for helping improve KnowledgeApp. This project is an unofficial Qiita cli
 ## Prerequisites
 
 - JDK 21
-- Android SDK platform `android-37.0`
+- Android SDK platform `android-37.1`
 - Android SDK Build-Tools `37.0.0`
 - Android SDK Platform-Tools
 - A local `local.properties` pointing to the SDK, or `ANDROID_HOME` set in the environment

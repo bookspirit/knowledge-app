@@ -22,9 +22,10 @@ plugins {
 android {
     namespace = "io.github.bookspirit.knowledge"
     buildToolsVersion = "37.0.0"
-    compileSdkMinor = 30
     compileSdk {
-        version = release(37)
+        version = release(37) {
+            minorApiLevel = 1
+        }
     }
 
     val releaseStorePath = providers.environmentVariable("RELEASE_KEYSTORE_PATH").orNull
