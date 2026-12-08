@@ -15,12 +15,19 @@
   limitations under the License.
 -->
 <data-extraction-rules>
+    <!-- Browse trails, private drafts and credentials stay on this device. -->
     <cloud-backup>
         <exclude domain="sharedpref" path="knowledge_reading_history.xml" />
+        <exclude domain="sharedpref" path="knowledge_article_drafts.xml" />
+        <exclude domain="sharedpref" path="auth_secure.xml" />
+        <exclude domain="sharedpref" path="auth.xml" />
         <exclude domain="file" path="offline_articles/" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="knowledge_reading_history.xml" />
+        <exclude domain="sharedpref" path="knowledge_article_drafts.xml" />
+        <exclude domain="sharedpref" path="auth_secure.xml" />
+        <exclude domain="sharedpref" path="auth.xml" />
         <exclude domain="file" path="offline_articles/" />
     </device-transfer>
 </data-extraction-rules>
