@@ -8,6 +8,8 @@
 
 **English** | [Japanese](README.ja.md) | [Chinese](README.zh.md)
 
+Product page: <https://bookspirit.github.io/knowledge-app/>
+
 KnowledgeApp is an Android client focused on the **Qiita reading experience**. It covers the public Qiita site: discover articles, read long-form Markdown, follow tags and authors, comment, save articles for offline reading, and write or edit your own posts after signing in with a Qiita personal access token.
 
 > Unofficial client. Articles and their copyright belong to their authors.
